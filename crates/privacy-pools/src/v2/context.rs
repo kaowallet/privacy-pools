@@ -13,7 +13,7 @@
 //! The `NoteData` and `TransactParams` passed here must be exactly the ones sent
 //! on-chain (same count, order and bytes), or the proof is rejected.
 
-use crate::context::{keccak256, word, Address};
+use crate::context::{address_word, encode_bytes, keccak256, padded_len, word, Address};
 use crate::field::Field;
 
 /// An encrypted note announcement emitted with a deposit or transact output.
@@ -97,24 +97,6 @@ fn encode_note_data(buf: &mut Vec<u8>, nd: &NoteData) {
     buf.extend_from_slice(&nd.hint);
     buf.extend_from_slice(&word(0x40));
     encode_bytes(buf, &nd.data);
-}
-
-/// `len | data (right-padded to 32)` — an ABI `bytes` tail.
-fn encode_bytes(buf: &mut Vec<u8>, data: &[u8]) {
-    buf.extend_from_slice(&word(data.len() as u64));
-    buf.extend_from_slice(data);
-    buf.resize(buf.len() + padded_len(data.len()) - data.len(), 0);
-}
-
-fn padded_len(n: usize) -> usize {
-    n.div_ceil(32) * 32
-}
-
-/// An address left-padded to an ABI word.
-pub(crate) fn address_word(a: Address) -> [u8; 32] {
-    let mut w = [0u8; 32];
-    w[12..].copy_from_slice(&a.0);
-    w
 }
 
 fn u128_word(x: u128) -> [u8; 32] {

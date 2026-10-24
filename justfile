@@ -11,11 +11,11 @@ default:
 
 # Run the full Rust test suite (release).
 test:
-    cargo test --workspace --release --features privacy-pools/download
+    cargo test --workspace --release --features privacy-pools/download,privacy-pools/keys-v2
 
 # Lint with clippy (warnings as errors).
 lint:
-    cargo clippy --workspace --all-targets --features privacy-pools/download -- -D warnings
+    cargo clippy --workspace --all-targets --features privacy-pools/download,privacy-pools/keys-v2 -- -D warnings
 
 # Generate / refresh the bundled circuit artifacts (pass --force to rebuild).
 pull-circuits *args:
@@ -36,6 +36,10 @@ test-v2-download:
 # Differential fuzz vs the 0xbow TypeScript SDK (needs bun). n = iterations.
 differential n="200":
     cd validation/differential && bun install --silent && bun run differential.ts {{n}}
+
+# Differential fuzz of the v2 module vs @0xbow/privacy-pools-v2-sdk (needs bun). n = iterations.
+differential-v2 n="150":
+    cd validation/differential-v2 && bun install --silent && bun run differential.ts {{n}}
 
 # Verify a Rust proof against the on-chain Solidity verifier on anvil (needs foundry).
 verify-onchain:

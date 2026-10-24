@@ -356,7 +356,11 @@ fn inherited_label_output_commitments_match_sdk() {
         f("0x20ade7fc38571dfe57e2e8c1998fe664953787f9e6250800310dd11b0012a24c")
     );
     assert_eq!(
-        change.as_output().unwrap().commitment(NATIVE_ASSET).unwrap(),
+        change
+            .as_output()
+            .unwrap()
+            .commitment(NATIVE_ASSET)
+            .unwrap(),
         change.commitment().unwrap()
     );
 
@@ -517,4 +521,258 @@ fn secret_from_entropy_matches_sdk_generate_secret() {
         assert_eq!(got, f(secret), "{}", hex::encode(entropy));
         assert_eq!(format!("0x{}", hex::encode(got.to_bytes_be())), secret);
     }
+}
+
+// --- the SDK's Poseidon ---------------------------------------------------------------
+
+/// `PoseidonHashService.hash` (circomlibjs): the upstream unit-test vector,
+/// circomlib's `Poseidon2(1, 2)`, and inputs ≥ p hashed as their residue.
+#[test]
+fn poseidon_matches_sdk_hash_service() {
+    assert_eq!(
+        poseidon(&[Field::from(1u8), Field::from(2u8), Field::from(0xfu8)]).unwrap(),
+        f("0x004ad22dd028590cc1e4c21d1aa5c62e8f628ff65cf14e91e6d23eecff31103d")
+    );
+    assert_eq!(
+        poseidon(&[Field::from(1u8), Field::from(2u8)]).unwrap(),
+        f("0x115cc0f5e7d690413df64c6b9662e9cf2a3617f2743245519e19607a4417189a")
+    );
+    // H([p]) = H([0]), H([p + 1]) = H([1]), H([2^256 - 1, 0]).
+    let p = f("0x30644e72e131a029b85045b68181585d2833e84879b9709143e1f593f0000001");
+    let p1 = f("0x30644e72e131a029b85045b68181585d2833e84879b9709143e1f593f0000002");
+    assert_eq!(
+        poseidon(&[p]).unwrap(),
+        f("0x2a09a9fd93c590c26b91effbb2499f07e8f7aa12e2b4940a3aed2411cb65e11c")
+    );
+    assert_eq!(poseidon(&[p]).unwrap(), poseidon(&[Field::ZERO]).unwrap());
+    assert_eq!(
+        poseidon(&[p1]).unwrap(),
+        f("0x29176100eaa962bdc1fe6c654d6a3c130e96a4d1168b33848b897dc502820133")
+    );
+    assert_eq!(
+        poseidon(&[Field::from_bytes_be(&[0xff; 32]), Field::ZERO]).unwrap(),
+        f("0x172b08089f833f093b87fb8cf86e91ea1a652c3697db0fe581056e15b7e37367")
+    );
+    // The SDK throws past 16 inputs; so do we.
+    assert!(poseidon(&[Field::from(1u8); 17]).is_err());
+    assert!(poseidon(&[]).is_err());
+}
+
+/// `PoseidonHashService.hash([1, 2, …, n])` for wider inputs, up to the 12
+/// light-poseidon supports.
+#[test]
+fn poseidon_wide_inputs_match_sdk() {
+    for (n, hash) in [
+        (
+            5,
+            "0x0dab9449e4a1398a15224c0b15a49d598b2174d305a316c918125f8feeb123c0",
+        ),
+        (
+            6,
+            "0x2d1a03850084442813c8ebf094dea47538490a68b05f2239134a4cca2f6302e1",
+        ),
+        (
+            8,
+            "0x2921ab9bd0140cbc98e40395c0fefb40337a4d54fbbecd9a4d43b3d8d0c4d8d1",
+        ),
+        (
+            12,
+            "0x058814945232937db248a01e7cc55b3d681cc08702c8168494e856c1ef7693b5",
+        ),
+    ] {
+        let inputs: Vec<Field> = (1..=n as u64).map(Field::from).collect();
+        assert_eq!(poseidon(&inputs).unwrap(), f(hash), "{n} inputs");
+    }
+    assert_eq!(
+        poseidon(&[Field::from(1u8); 12]).unwrap(),
+        f("0x14390be0baef249bd47c65ddac65c2e52e8513c081c1cd72c98006098e9a8fbe")
+    );
+}
+
+/// The SDK hashes 13..=16 inputs too; v2 note math never needs more than 4.
+#[test]
+#[ignore = "LIBRARY MISMATCH: privacy_pools::poseidon rejects 13 to 16 inputs (light-poseidon \
+            0.4.0 MAX_X5_LEN = 13, error 'Invalid width: 14. Choose a width between 2 and 16 \
+            for 1 to 15 inputs') while the SDK's PoseidonHashService hashes them, e.g. 16 x 0x1 \
+            -> 0x23eb8f6fd942dcd0af0a13e86fb53cfc79b1940dd2b59a9b8d0855762b7ed38e. No v2 hash \
+            takes more than 4 inputs"]
+fn poseidon_13_to_16_inputs_match_sdk() {
+    for (n, hash) in [
+        (
+            13,
+            "0x0f918939632fadca6456a2fe6e65a124828d4c3920d379cc744e90a666887806",
+        ),
+        (
+            15,
+            "0x094ae33b67a845998abb55e917642d4022d078d96f7c36ea11da4273ecf20f50",
+        ),
+    ] {
+        let inputs: Vec<Field> = (1..=n as u64).map(Field::from).collect();
+        assert_eq!(poseidon(&inputs).unwrap(), f(hash), "{n} inputs");
+    }
+    assert_eq!(
+        poseidon(&[Field::from(1u8); 16]).unwrap(),
+        f("0x23eb8f6fd942dcd0af0a13e86fb53cfc79b1940dd2b59a9b8d0855762b7ed38e")
+    );
+}
+
+/// Reading the tag strings little-endian (a plausible porting mistake) gives a
+/// different, wrong tag (witness spec V3).
+#[test]
+fn leaf_tags_are_big_endian() {
+    let mut le = b"privacy_pools_note".to_vec();
+    le.reverse();
+    let wrong = poseidon(&[Field::from_bytes_be(&le)]).unwrap();
+    assert_eq!(
+        wrong,
+        f("0x021d0ef1a3dfac429bd9308e6cbc08174237365c491174536edd81f3f7051d4f")
+    );
+    assert_ne!(wrong, note::commitment_leaf_tag());
+}
+
+// --- notes of the witness vectors -----------------------------------------------------
+
+/// The notes behind the SDK witnesses pinned in `v2_inputs.rs`: witness spec
+/// V1 (secrets ≥ p, tokenId 1) and V5 (two notes, keystore leaf for
+/// nk = 0x1111 / rk = 0x2222), and the anvil #0 notes (first secret ≥ p,
+/// SDK-derived keys).
+#[test]
+fn witness_vector_notes_match_sdk() {
+    // V1
+    let v1 = Note::deposit(
+        addr("0x742d35cc6634c0532925a3b844bc9e7fe0c0f392"),
+        addr("0x0000000000000000000000000000000000000001"),
+        100,
+        f("0xabcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789"),
+        f("0x9876543210fedcba9876543210fedcba9876543210fedcba9876543210fedcba"),
+    )
+    .unwrap();
+    assert_eq!(
+        v1.note_address_hash().unwrap(),
+        fdec("18083271131432081770430794430378385679846938155595300061813705675102866148268")
+    );
+    assert_eq!(
+        v1.precommitment().unwrap(),
+        f("0x24356a16d0f3a68f6b576a33758542cda8f494967af8cf6c7685358befd0a493")
+    );
+    assert_eq!(
+        v1.label,
+        f("0x2f122f8dfd59f668691c033a1741d7b7a0dfdb82a83d010d022ccd9eec829c4e")
+    );
+    assert_eq!(
+        v1.commitment().unwrap(),
+        f("0x176ff7fdfb208bb47a59734fe59fff6f92ff0acc506ce49eb09fa290d518611d")
+    );
+
+    // V5: (secret, deposit secret, value, timestamp) → (label, commitment,
+    // state leaf, ASP leaf).
+    let owner = addr("0x742d35cc6634c0532925a3b844bc9e7fe0c0f392");
+    let token = addr("0x1c7d4b196cb0c7b01d743fbc6116a902379c7238");
+    for (secret, deposit_secret, value, ts, label, commitment, state_leaf, asp_leaf) in [
+        (
+            0xa1u64,
+            0xd1u64,
+            100,
+            1_700_000_000,
+            "0x09e435f90c56094b6f901db6178b232a3ecb718e1925713de48786a17653906c",
+            "0x0e6037a44ab24087dc3c158213ff03d196ed119138b609851bd56043968bc8a4",
+            "0x0564ff81780cea8a391119240b0834c9de5448f4b4bfb8dd9db3d4b2318bd399",
+            "0x2aa120af7829044f6a2c4cd7a465e1ec062eeb09b8d2d5d417775ca42abf586b",
+        ),
+        (
+            0xa2,
+            0xd2,
+            50,
+            1_700_000_100,
+            "0x245f3ba4710ad8c35f49f68fdafb7a629286e54a34943c50e0a71f4ebfac3e43",
+            "0x165b1491153d6f03618a5c48a09d4d5e34dc257452a948877e29dfa33b0fda9d",
+            "0x012f6fc2f790c71b7dc5786ddb02efc7690e53741b769f3635dcc7fe14b9e9bf",
+            "0x08ebe9e66ff7b411896e3acf952c929c872e6e99a122f860dd48349aa6b2ceeb",
+        ),
+    ] {
+        let n = Note::deposit(
+            owner,
+            token,
+            value,
+            Field::from(secret),
+            Field::from(deposit_secret),
+        )
+        .unwrap();
+        assert_eq!(n.label, f(label));
+        assert_eq!(n.commitment().unwrap(), f(commitment));
+        assert_eq!(n.commitment_leaf(ts).unwrap(), f(state_leaf));
+        assert_eq!(n.asp_leaf().unwrap(), f(asp_leaf));
+    }
+    assert_eq!(
+        note::keystore_leaf(
+            owner,
+            note::nullifying_key_hash(Field::from(0x1111u64)).unwrap(),
+            note::auth_digest(Field::from(0x2222u64)).unwrap()
+        )
+        .unwrap(),
+        f("0x1aa70dc7d203b56b7ec1178b6b875c95d8a1b5ce25f3c7beef9e30184d2b52c7")
+    );
+
+    // Anvil #0, Sepolia USDC; nk is the SDK-derived nullifying key.
+    let owner = addr("0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266");
+    let token = addr("0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238");
+    let nk = f("0x0a15aaf565245178ef1d964c6a732f90b65f4572a82f991e2df938c5adcc4a19");
+    for (
+        secret,
+        deposit_secret,
+        value,
+        ts,
+        nah,
+        label,
+        commitment,
+        nullifier,
+        state_leaf,
+        asp_leaf,
+    ) in [
+        (
+            // ≥ p: hashed as its residue, like snarkjs.
+            f("0xa111111111111111111111111111111111111111111111111111111111111111"),
+            0x0b,
+            3_000_000_000_000_000_000,
+            1_760_000_000,
+            "0x18f96ce5346ce8d9fc5babb1038abdedd10e89b53556d8839908840f63d87deb",
+            "0x180ee981ea0d79b47684a59fa808b0390c40520b70d428fa5c4ba074c071463d",
+            "0x2d564a68b705d3847e464d620287c2211099bbf2d7819c5cc0af37522554bea6",
+            "0x1f5453d9bf6b8f42718e6b619835f73c58e615c379330e14240cc9d7a1ff8c98",
+            "0x298e428edef1d1ff1b42c0fe54df10ed47cda46962d96249b1cce66af3d9e6cc",
+            "0x00e71fc8eb37de9a68167fd074f1d2a84254fa6f39040508e95b910f15ed5aa2",
+        ),
+        (
+            Field::from_bytes_be(&[0x0c; 32]),
+            0x0d,
+            2_000_000_000_000_000_000,
+            1_760_000_600,
+            "0x111fdec89893948d0a119075058c2eac3935ab06c45cf6686895520f5eb46d83",
+            "0x0cf4f3546b80e719121642b3ed61b374645f47bf99a19bea38ddbcd452894742",
+            "0x155855b66f00c4255639d68acb14e19cef20da9eec8af57733e3ecb79d733a66",
+            "0x08b774e24aef3d5977a650ba04ebd8b3931ea25f48b2f07a71c7b0c895502ee3",
+            "0x067f3b18aa4b5cbb22bab349624da32277e52d63de60fc6ccb85d1dfc5c05984",
+            "0x19278efa2f483d2a2ce1bbbc3ba192066c8ae4ee8aa6c11a96bf7980188122a8",
+        ),
+    ] {
+        let n = Note::deposit(
+            owner,
+            token,
+            value,
+            secret,
+            Field::from_bytes_be(&[deposit_secret; 32]),
+        )
+        .unwrap();
+        assert_eq!(n.note_address_hash().unwrap(), f(nah));
+        assert_eq!(n.label, f(label));
+        assert_eq!(n.commitment().unwrap(), f(commitment));
+        assert_eq!(n.nullifier_hash(nk).unwrap(), f(nullifier));
+        assert_eq!(n.commitment_leaf(ts).unwrap(), f(state_leaf));
+        assert_eq!(n.asp_leaf().unwrap(), f(asp_leaf));
+    }
+    // A nullifier leaf among the state leaves of that vector.
+    assert_eq!(
+        note::nullifier_leaf(Field::from(9u8), 1_759_999_000).unwrap(),
+        f("0x136959f079bb34b5dbc00412b5b9e0518dc107050177bd13cd1324d96d9d42f2")
+    );
 }

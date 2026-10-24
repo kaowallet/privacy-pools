@@ -24,7 +24,8 @@ crates/privacy-pools/
     commitment, tree, context  ── input derivation (Poseidon, LeanIMT, scope/label/context)
     account                    ── HD keys           (feature: account)
     onchain, sync, flow        ── wallet SDK        (feature: onchain / wallet)
-    v2/                        ── Privacy Pools v2 circuits + CircuitStore (partial-bundled-v2 / download)
+    v2/                        ── Privacy Pools v2: note, context, eip712, inputs, CircuitStore
+                                  (+ keys: keys-v2; embedded artifacts: partial-bundled-v2 / download)
 ```
 
 The `vendor/` module is the only non-arkworks proving glue: `read_zkey` and
@@ -93,6 +94,9 @@ outputs, LeanIMT roots vs the `withdraw` circuit's state/ASP roots, and
   circuits and the zkeys of deposit, ragequit and transact_1x1 (withdraw from
   one note). The other 24 zkeys install into a `v2::CircuitStore` directory on
   request.
+- `keys-v2` — `v2::Keys`: the v2 nullifying, revocable and X25519 viewing keys
+  from one EIP-712 wallet signature, byte-compatible with the official SDK
+  (pulls `hkdf` + `curve25519-dalek`).
 - `download` — `v2::CircuitStore::download`: fetch missing v2 zkeys from GitHub
   (blocking ureq + rustls, with progress and cancellation). Implies
   `partial-bundled-v2`.
@@ -219,11 +223,13 @@ sha256, size and GitHub URL at the pinned commit for all 27 zkeys.
 directory, checking sizes and sha256 on load:
 
 ```rust
-use privacy_pools::v2::{Circuit, CircuitStore};
+use privacy_pools::v2::{Circuit, CircuitInputs, CircuitStore, TransactInputs};
 use std::ops::ControlFlow;
 
 let store = CircuitStore::new(app_data_dir.join("circuits"));
-let needed = Circuit::Transact { inputs: 3, outputs: 2 };
+let inputs = TransactInputs::from_trees(&spent, outputs, amount_out, context,
+    keys.nullifying_key(), keys.revocable_key(), &state_tree, &keystore_tree, &asp_tree)?;
+let needed = inputs.circuit();                       // e.g. transact_3x2
 let missing = store.missing([needed])?;              // empty for the bundled three
 if !missing.is_empty() {
     let bytes: u64 = missing.iter().map(|s| s.bytes).sum();
@@ -233,7 +239,8 @@ if !missing.is_empty() {
         ControlFlow::Continue(())                    // Break(()) cancels
     })?;
 }
-let proof = store.prover(needed)?.prove(&inputs_json)?;
+let proof = store.prove(&inputs)?;                   // validated first
+// proof.public_signals == inputs.public_signals()? (nullifiers, commitments, roots, …)
 ```
 
 **Privacy:** the transact shape is public on-chain, so downloading one
@@ -247,8 +254,26 @@ first-principles v2 note math and verifies them against the ceremony
 `groth16_vkey.json`. That is the check that our graphs' wire layout matches the
 ceremony keys. Its ignored test downloads the other 24 zkeys from GitHub and
 proves every `transact_NxM`, plus a 2x2 private transfer
-(`just test-v2-download`). Typed v2 inputs are not
-built yet.
+(`just test-v2-download`).
+
+The rest of the v2 surface, all byte-compatible with
+`@0xbow/privacy-pools-v2-sdk@1.0.2`:
+
+- **Keys** (`keys-v2`): `Keys::from_signature(sig, signer, n)` from a signature
+  over `secret_derivation_digest(signer)` — the sample-app SecretDerivation
+  EIP-712 payload (`secret_derivation_typed_data` for injected wallets). No
+  mnemonic. Sign with an RFC 6979 signer, or persist the signature.
+- **Notes**: `Note::deposit`, `OutputNote`, and the `note::` leaf hashes
+  (commitment / nullifier leaves of the state tree, keystore and ASP leaves).
+  v2 note secrets are random: `secret_from_entropy(&[u8; 48])`.
+- **Binding**: `deposit_context` / `transact_context` over the exact
+  `NoteData` / `TransactParams` sent on-chain (reduced mod p), and
+  `payout_routing_data` for relayed withdrawals; `SetAuthPolicy::digest` for
+  relayed keystore registration.
+- **Inputs**: `DepositInputs`, `RagequitInputs`, `TransactInputs` validate
+  everything the circuit constrains (Merkle proofs, depths, value conservation,
+  labels, `tokenIdOut`, duplicate notes) before proving, and give the expected
+  `public_signals()`.
 
 ## Validation
 
@@ -260,6 +285,11 @@ reference implementations:
   `maci-crypto`, `viem`); HD key derivation (master keys + deposit/change
   secrets), Poseidon, commitments, `scope`/`label`/`context`, and LeanIMT
   roots/proofs all match (0 mismatches over thousands of cases).
+- **`validation/differential-v2/`** — the v2 module vs the official
+  `@0xbow/privacy-pools-v2-sdk@1.0.2` (+ viem for EIP-712): keys from random and
+  real wallet signatures, both EIP-712 digests, all note/leaf hashes, contexts,
+  and the full deposit / ragequit / transact witness JSON for every NxM shape
+  (0 mismatches over ~155k ops; `just differential-v2`).
 - **`validation/anvil/`** — a Rust-generated proof is verified by the actual
   snarkjs `WithdrawalVerifier.sol` on a local anvil node: valid → `true`,
   tampered → `false`. So the proof + Solidity calldata are on-chain compatible.

@@ -181,7 +181,10 @@ fn run(op: &Value) -> Result<String> {
             let e: [u8; 48] = bytes(&op["entropy"]).try_into().unwrap();
             hexf(v2::secret_from_entropy(&e))
         }
-        "noteAddressHash" => dec(note::note_address_hash(addr(&op["owner"]), f(&op["secret"]))?),
+        "noteAddressHash" => dec(note::note_address_hash(
+            addr(&op["owner"]),
+            f(&op["secret"]),
+        )?),
         "precommitment" => dec(note::precommitment(
             f(&op["nah"]),
             addr(&op["token"]),
@@ -197,8 +200,14 @@ fn run(op: &Value) -> Result<String> {
             note::nullifying_key_hash(f(&op["nk"]))?,
             note::auth_digest(f(&op["rk"]))?,
         )?),
-        "commitmentLeaf" => dec(note::commitment_leaf(f(&op["commitment"]), u64v(&op["ts"]))?),
-        "nullifierLeaf" => dec(note::nullifier_leaf(f(&op["nullifierHash"]), u64v(&op["ts"]))?),
+        "commitmentLeaf" => dec(note::commitment_leaf(
+            f(&op["commitment"]),
+            u64v(&op["ts"]),
+        )?),
+        "nullifierLeaf" => dec(note::nullifier_leaf(
+            f(&op["nullifierHash"]),
+            u64v(&op["ts"]),
+        )?),
         "aspLeaf" => dec(note::asp_leaf(f(&op["label"]))?),
         "outputCommitment" => dec(OutputNote {
             note_address_hash: f(&op["nah"]),
@@ -360,8 +369,5 @@ fn main() {
             }
         })
         .collect();
-    println!(
-        "{}",
-        serde_json::to_string(&json!({ "out": out })).unwrap()
-    );
+    println!("{}", serde_json::to_string(&json!({ "out": out })).unwrap());
 }

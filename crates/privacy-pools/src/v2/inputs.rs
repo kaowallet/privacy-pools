@@ -12,6 +12,7 @@
 //! `index`, `depth = siblings.len()`, siblings zero-padded to the circuit's
 //! maximum depth.
 
+use num_bigint::BigUint;
 use serde_json::{json, Value};
 
 use super::note::{self, Note, OutputNote};
@@ -44,8 +45,14 @@ pub trait CircuitInputs {
 }
 
 /// The root `zk-kit` `BinaryMerkleRoot` computes for a LeanIMT proof: every
-/// sibling is hashed in, ordered by the bits of `index`.
+/// sibling is hashed in, ordered by the bits of `index` (so at most 64).
 pub fn binary_merkle_root(leaf: Field, index: u64, siblings: &[Field]) -> Result<Field> {
+    if siblings.len() > u64::BITS as usize {
+        return Err(Error::Input(format!(
+            "{} siblings exceed the 64 levels a u64 index addresses",
+            siblings.len()
+        )));
+    }
     let mut node = leaf;
     for (level, &sibling) in siblings.iter().enumerate() {
         node = if (index >> level) & 1 == 0 {
@@ -162,11 +169,7 @@ impl RagequitInputs {
         revocable_key: Field,
         keystore_tree: &LeanImt,
     ) -> Result<Self> {
-        let leaf = note::keystore_leaf(
-            note.owner,
-            note::nullifying_key_hash(nullifying_key)?,
-            note::auth_digest(revocable_key)?,
-        )?;
+        let leaf = note::keystore_leaf_for_keys(note.owner, nullifying_key, revocable_key)?;
         let keystore_proof = prove_leaf(keystore_tree, leaf, "keystore")?;
         Ok(Self {
             keystore_root: keystore_proof.root,
@@ -185,7 +188,7 @@ impl RagequitInputs {
     /// The commitment of the note being exited.
     pub fn commitment(&self) -> Result<Field> {
         let nah = note::note_address_hash(self.owner, self.note_secret)?;
-        let pre = poseidon_precommitment(nah, self.token, self.value, self.metadata)?;
+        let pre = note::precommitment_with_metadata(nah, self.token, self.value, self.metadata)?;
         note::commitment(pre, self.label)
     }
 }
@@ -196,11 +199,8 @@ impl CircuitInputs for RagequitInputs {
     }
 
     fn validate(&self) -> Result<()> {
-        let leaf = note::keystore_leaf(
-            self.owner,
-            note::nullifying_key_hash(self.nullifying_key)?,
-            note::auth_digest(self.revocable_key)?,
-        )?;
+        let leaf =
+            note::keystore_leaf_for_keys(self.owner, self.nullifying_key, self.revocable_key)?;
         check_proof(
             &self.keystore_proof,
             leaf,
@@ -317,11 +317,8 @@ impl TransactInputs {
                 "all input notes must share one owner and one token".into(),
             ));
         }
-        let keystore_leaf = note::keystore_leaf(
-            first.owner,
-            note::nullifying_key_hash(nullifying_key)?,
-            note::auth_digest(revocable_key)?,
-        )?;
+        let keystore_leaf =
+            note::keystore_leaf_for_keys(first.owner, nullifying_key, revocable_key)?;
         let keystore_proof = prove_leaf(keystore_tree, keystore_leaf, "keystore")?;
         let inputs = notes
             .iter()
@@ -345,11 +342,7 @@ impl TransactInputs {
             keystore_root: keystore_proof.root,
             asp_root: tree_root(asp_tree)?,
             amount_out,
-            token_out: if amount_out == 0 {
-                Address([0; 20])
-            } else {
-                first.token
-            },
+            token_out: token_out_for(amount_out, first.token),
             context,
             owner: first.owner,
             nullifying_key,
@@ -369,16 +362,20 @@ impl TransactInputs {
         )
     }
 
-    /// The circuit's `ValueConservation`: totals balance, every output label
-    /// is a spent label, and no label's outputs exceed its inputs.
+    /// The circuit's `ValueConservation`: the totals balance and every output
+    /// label is a spent label whose outputs don't exceed its inputs. Sums are
+    /// taken wide, like the circuit's field sums of (each < 2^128) values; its
+    /// per-label `in − out < 2^128` bound follows, since every such remainder
+    /// is at most `amount_out`. Spending the same note twice or minting the
+    /// same output twice is rejected, as the SDK and `PoolVault` do.
     fn check_values(&self) -> Result<()> {
-        let total_in = checked_sum(self.inputs.iter().map(|i| i.value))?;
-        let total_out = checked_sum(
+        let total_in = wide_sum(self.inputs.iter().map(|i| i.value));
+        let total_out = wide_sum(
             self.outputs
                 .iter()
                 .map(|o| o.value)
                 .chain([self.amount_out]),
-        )?;
+        );
         if total_in != total_out {
             return Err(Error::Input(format!(
                 "value not conserved: inputs {total_in} != outputs + amount_out {total_out}"
@@ -390,23 +387,41 @@ impl TransactInputs {
                     "every output label must be the label of a spent note".into(),
                 ));
             }
-            let label_in = checked_sum(
+            let label_in = wide_sum(
                 self.inputs
                     .iter()
                     .filter(|i| i.label == out.label)
                     .map(|i| i.value),
-            )?;
-            let label_out = checked_sum(
+            );
+            let label_out = wide_sum(
                 self.outputs
                     .iter()
                     .filter(|o| o.label == out.label)
                     .map(|o| o.value),
-            )?;
+            );
             if label_out > label_in {
                 return Err(Error::Input(format!(
                     "outputs take {label_out} from a label whose inputs hold {label_in}"
                 )));
             }
+        }
+        let inputs = self
+            .inputs
+            .iter()
+            .map(|i| self.input_commitment(i))
+            .collect::<Result<Vec<_>>>()?;
+        let outputs = self
+            .outputs
+            .iter()
+            .map(|o| o.commitment(self.token))
+            .collect::<Result<Vec<_>>>()?;
+        if has_duplicate(&inputs) {
+            return Err(Error::Input(
+                "the same note is spent twice (its nullifier would repeat)".into(),
+            ));
+        }
+        if has_duplicate(&outputs) {
+            return Err(Error::Input("two outputs have the same commitment".into()));
         }
         Ok(())
     }
@@ -429,21 +444,13 @@ impl CircuitInputs for TransactInputs {
                 self.outputs.len()
             )));
         }
-        let expected_out = if self.amount_out == 0 {
-            Address([0; 20])
-        } else {
-            self.token
-        };
-        if self.token_out != expected_out {
+        if self.token_out != token_out_for(self.amount_out, self.token) {
             return Err(Error::Input(
                 "token_out must be the token when withdrawing and zero otherwise".into(),
             ));
         }
-        let keystore_leaf = note::keystore_leaf(
-            self.owner,
-            note::nullifying_key_hash(self.nullifying_key)?,
-            note::auth_digest(self.revocable_key)?,
-        )?;
+        let keystore_leaf =
+            note::keystore_leaf_for_keys(self.owner, self.nullifying_key, self.revocable_key)?;
         check_proof(
             &self.keystore_proof,
             keystore_leaf,
@@ -533,21 +540,25 @@ impl CircuitInputs for TransactInputs {
 
 // --- helpers -------------------------------------------------------------------
 
-fn checked_sum(mut values: impl Iterator<Item = u128>) -> Result<u128> {
-    values
-        .try_fold(0u128, u128::checked_add)
-        .ok_or_else(|| Error::Input("note values overflow 2^128".into()))
+fn wide_sum(values: impl Iterator<Item = u128>) -> BigUint {
+    values.map(BigUint::from).sum()
 }
 
-/// `P(noteAddressHash, tokenId, value, metadata)` with explicit metadata
-/// (ragequit takes it as an input).
-fn poseidon_precommitment(
-    nah: Field,
-    token: Address,
-    value: u128,
-    metadata: Field,
-) -> Result<Field> {
-    crate::poseidon::poseidon(&[nah, token.to_field(), value.into(), metadata])
+fn has_duplicate(fields: &[Field]) -> bool {
+    fields
+        .iter()
+        .enumerate()
+        .any(|(i, f)| fields[i + 1..].contains(f))
+}
+
+/// `tokenIdOut`: the token when withdrawing, the zero address for a pure
+/// transfer (`PoolVault` rejects anything else).
+fn token_out_for(amount_out: u128, token: Address) -> Address {
+    if amount_out == 0 {
+        Address::ZERO
+    } else {
+        token
+    }
 }
 
 /// A proof for the first occurrence of `leaf` in `tree` (the SDK's `indexOf`).
@@ -600,5 +611,5 @@ fn padded<const D: usize>(proof: &MerkleProof) -> Result<Vec<Field>> {
 }
 
 fn depth(proof: &MerkleProof) -> Field {
-    Field::from(proof.siblings.len() as u64)
+    Field::from(proof.depth() as u64)
 }

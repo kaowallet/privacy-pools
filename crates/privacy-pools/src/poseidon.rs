@@ -11,7 +11,8 @@ use crate::field::Field;
 
 /// Poseidon hash of 1–N field elements (circomlib `Poseidon(N)`).
 ///
-/// Errors if `inputs` is empty or wider than light-poseidon supports.
+/// Errors if `inputs` is empty or has more than 12 elements (light-poseidon's
+/// limit; circomlibjs goes to 16, but no Privacy Pools hash uses more than 4).
 pub fn poseidon(inputs: &[Field]) -> Result<Field> {
     if inputs.is_empty() {
         return Err(Error::Input("poseidon requires at least one input".into()));

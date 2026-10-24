@@ -16,6 +16,7 @@ log_input_signals*.txt
 /validation/differential/node_modules/
 /validation/differential/cases.json
 /validation/differential/bun.lock
+/validation/differential-v2/cases.json
 /validation/anvil/out/
 /validation/anvil/cache/
 /validation/anvil/calldata.json

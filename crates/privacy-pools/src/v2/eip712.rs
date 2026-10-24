@@ -15,8 +15,7 @@
 
 use serde_json::{json, Value};
 
-use super::context::address_word;
-use crate::context::{keccak256, word, Address};
+use crate::context::{address_word, keccak256, word, Address};
 use crate::field::Field;
 
 /// Salt input of the second derivation stage and of the SecretDerivation
@@ -53,7 +52,7 @@ pub fn secret_derivation_digest(signer: Address) -> [u8; 32] {
             keccak256(SECRET_DERIVATION_DOMAIN_TYPE.as_bytes()),
             keccak256(SECRET_DERIVATION_DOMAIN_NAME.as_bytes()),
             keccak256(b"1"),
-            address_word(Address([0; 20])),
+            address_word(Address::ZERO),
             keccak256(APP_IDENTIFIER.as_bytes()),
         ]
         .concat(),

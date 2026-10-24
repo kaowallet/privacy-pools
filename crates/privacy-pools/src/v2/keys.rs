@@ -11,10 +11,13 @@
 //! revocable_n = Expand(identityPRK, "AUTH0:REVOCABLE" ‖ u64be(n), 48)      mod p
 //! viewing     = clamp(Expand(viewingPRK, "VIEWING_KEY", 32))  → X25519 public key
 //! ```
-//! All HKDFs are SHA-256; strings are their ASCII bytes. Keys depend on `r`
-//! alone, so the signature must come from a deterministic (RFC 6979) signer
-//! over [`secret_derivation_digest`](super::secret_derivation_digest) — or the
-//! derived keys must be persisted. Whoever holds `r` holds every key.
+//! All HKDFs are SHA-256; strings are their ASCII bytes. Keys depend only on
+//! `r` and the signer address (not on `s` or `v`), so `signer` must be the
+//! account that made the signature, and the signature must come from a
+//! deterministic (RFC 6979) signer over
+//! [`secret_derivation_digest`](super::secret_derivation_digest) — or the
+//! signature itself must be persisted, since keys can only be re-derived from
+//! it. Whoever holds `r` holds every key.
 
 use curve25519_dalek::montgomery::MontgomeryPoint;
 use hkdf::Hkdf;
@@ -155,7 +158,7 @@ impl Keys {
 
     /// This account's keystore tree leaf, for `owner` (the signer).
     pub fn keystore_leaf(&self, owner: Address) -> Result<Field> {
-        note::keystore_leaf(owner, self.nullifying_key_hash()?, self.auth_digest()?)
+        note::keystore_leaf_for_keys(owner, self.nullifying_key, self.revocable_key)
     }
 }
 

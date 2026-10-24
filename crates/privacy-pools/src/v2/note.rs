@@ -67,12 +67,18 @@ pub fn note_address_hash(owner: Address, note_secret: Field) -> Result<Field> {
 
 /// `P(noteAddressHash, tokenId, value, 0)` (standard notes carry metadata 0).
 pub fn precommitment(note_address_hash: Field, token: Address, value: u128) -> Result<Field> {
-    poseidon(&[
-        note_address_hash,
-        token.to_field(),
-        value.into(),
-        Field::ZERO,
-    ])
+    precommitment_with_metadata(note_address_hash, token, value, Field::ZERO)
+}
+
+/// `P(noteAddressHash, tokenId, value, metadata)` — ragequit takes `metadata`
+/// as an input; every v2.0 note has 0.
+pub fn precommitment_with_metadata(
+    note_address_hash: Field,
+    token: Address,
+    value: u128,
+    metadata: Field,
+) -> Result<Field> {
+    poseidon(&[note_address_hash, token.to_field(), value.into(), metadata])
 }
 
 /// `P(precommitment, depositSecret)` — a deposit's lineage label.
@@ -108,6 +114,20 @@ pub fn keystore_leaf(
     auth_digest: Field,
 ) -> Result<Field> {
     poseidon(&[owner.to_field(), nullifying_key_hash, auth_digest])
+}
+
+/// The keystore leaf of `owner` with these private keys — what the circuits
+/// recompute to authorize a spend or ragequit.
+pub fn keystore_leaf_for_keys(
+    owner: Address,
+    nullifying_key: Field,
+    revocable_key: Field,
+) -> Result<Field> {
+    keystore_leaf(
+        owner,
+        nullifying_key_hash(nullifying_key)?,
+        auth_digest(revocable_key)?,
+    )
 }
 
 /// `P(COMMITMENT_LEAF_TAG, commitment, timestamp)` — the state-tree leaf of a
