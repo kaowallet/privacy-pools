@@ -12,6 +12,13 @@
 //! - **Inputs**: [`DepositInputs`], [`RagequitInputs`], [`TransactInputs`]
 //!   ([`CircuitInputs`]) — validated witness JSON plus the expected public
 //!   signals; prove them with [`CircuitStore::prove`].
+//! - **Contracts** (`onchain`): [`abi`] bindings and calldata builders.
+//! - **Sync**: [`ChainLogs`] of decoded events (scanned by `Syncer` with
+//!   `onchain`), the rebuilt [`StateTree`] / [`KeystoreTree`], and
+//!   [`ChainLogs::state_activity`], which ties every pool operation to the
+//!   leaves it inserted — see `Syncer` for the trust model.
+//! - **Discovery** (`keys-v2`): note encryption (`seal` / `open`) and
+//!   `discover` over the anchored activity.
 //!
 //! v2 ships 27 circuits: `deposit`, `ragequit` and `transact_NxM` for
 //! `N, M ∈ 1..=5`, with ~1 GB of proving keys (zkeys). Artifacts are served by a
@@ -28,21 +35,33 @@
 //! Every pinned hash, size and URL comes from `artifacts/v2/manifest.json`
 //! (written by `cargo xtask pull-circuits-v2`), which is embedded in every build.
 
+#[cfg(feature = "onchain")]
+pub mod abi;
 #[cfg(feature = "partial-bundled-v2")]
 mod bundled;
 mod catalog;
 mod context;
+#[cfg(feature = "keys-v2")]
+mod discovery;
 #[cfg(feature = "download")]
 mod download;
 mod eip712;
+mod events;
 mod inputs;
 #[cfg(feature = "keys-v2")]
 mod keys;
 pub mod note;
 mod store;
+#[cfg(feature = "onchain")]
+mod sync;
+mod trees;
 
 pub use context::{
     deposit_context, payout_routing_data, transact_context, NoteData, TransactParams,
+};
+#[cfg(feature = "keys-v2")]
+pub use discovery::{
+    asp_ciphertext, discover, open, seal, DiscoveredNote, NotePayload, SealEntropy, ValueWidth,
 };
 #[cfg(feature = "download")]
 pub use download::DownloadProgress;
@@ -50,6 +69,7 @@ pub use eip712::{
     address_hash, secret_derivation_digest, secret_derivation_typed_data, SetAuthPolicy,
     APP_IDENTIFIER, SECRET_DERIVATION_PURPOSE,
 };
+pub use events::{ChainEvent, ChainLogs, Event, Insertion, LogMeta, LogPosition, StateActivity};
 pub use inputs::{
     binary_merkle_root, CircuitInputs, DepositInputs, RagequitInputs, SpendNote, TransactInput,
     TransactInputs,
@@ -58,6 +78,9 @@ pub use inputs::{
 pub use keys::Keys;
 pub use note::{secret_from_entropy, Note, OutputNote, NATIVE_ASSET};
 pub use store::{ArtifactKind, ArtifactSource, CircuitStore};
+#[cfg(feature = "onchain")]
+pub use sync::{Deployment, Syncer};
+pub use trees::{association_set, KeystoreTree, StateTree};
 
 /// `Transact` / `Ragequit` maximum state-tree depth (sibling array length).
 pub const STATE_MAX_DEPTH: usize = 22;

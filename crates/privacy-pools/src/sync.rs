@@ -15,7 +15,9 @@ use alloy::providers::Provider;
 use alloy::rpc::types::Filter;
 use alloy::sol_types::SolEvent;
 
-use crate::commitment::{nullifier_hash, Commitment};
+#[cfg(feature = "account")]
+use crate::commitment::nullifier_hash;
+use crate::commitment::Commitment;
 use crate::error::{Error, Result};
 use crate::field::Field;
 use crate::onchain::{field_to_u256, u256_to_field, IPrivacyPool};

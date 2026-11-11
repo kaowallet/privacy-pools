@@ -3,15 +3,19 @@
 //! with `validation/differential-v2/differential.ts`, which runs the same ops
 //! through `@0xbow/privacy-pools-v2-sdk@1.0.2` / viem and compares line by line.
 //!
-//!   cargo run -q --release --features keys-v2 --example differential_v2 -- cases.json
+//!   cargo run -q --release --features keys-v2,onchain --example differential_v2 -- cases.json
 //!
 //! Conventions (shared with the TS side):
 //! - inputs: field elements and integers are decimal strings, addresses and
 //!   byte strings are `0x` hex;
 //! - outputs: field elements are decimal unless the op says hex (keys and
 //!   digests are `0x` + 64 lowercase hex), multi-value results are joined by
-//!   `,`, witness results are canonical JSON (sorted keys);
+//!   `,`, witness results are canonical JSON (sorted keys), byte strings
+//!   (payloads, ciphertexts, calldata) are `0x` + lowercase hex;
 //! - a library `Err` prints `ERR: <message>`, a panic `PANIC: <message>`.
+//!
+//! The note-payload / sealing / ASP ops need `keys-v2`, the calldata ops
+//! `onchain`; without the feature such an op panics (and so mismatches).
 
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
@@ -141,6 +145,274 @@ fn keys_op(op: &Value) -> Result<String> {
 #[cfg(not(feature = "keys-v2"))]
 fn keys_op(_: &Value) -> Result<String> {
     panic!("the keys op needs --features keys-v2")
+}
+
+#[cfg(any(feature = "keys-v2", feature = "onchain"))]
+fn hexs(b: &[u8]) -> String {
+    format!("0x{}", hex::encode(b))
+}
+
+/// Note payloads, sealing / opening and the ASP ciphertext (`keys-v2`).
+#[cfg(feature = "keys-v2")]
+mod discovery_ops {
+    use super::*;
+    use privacy_pools::v2::{Keys, NotePayload, SealEntropy, ValueWidth};
+
+    fn b24(v: &Value) -> [u8; 24] {
+        bytes(v).try_into().unwrap()
+    }
+
+    /// `{kind: full|blind, first, value, token, label}`.
+    fn payload(op: &Value) -> NotePayload {
+        let (first, value, token, label) = (
+            f(&op["first"]),
+            u128v(&op["value"]),
+            addr(&op["token"]),
+            f(&op["label"]),
+        );
+        match s(&op["kind"]) {
+            "full" => NotePayload::Full {
+                note_secret: first,
+                value,
+                token,
+                label,
+            },
+            "blind" => NotePayload::Blind {
+                note_address_hash: first,
+                value,
+                token,
+                label,
+            },
+            k => panic!("unknown payload kind {k}"),
+        }
+    }
+
+    fn width(op: &Value) -> ValueWidth {
+        match s(&op["width"]) {
+            "minimal" => ValueWidth::Minimal,
+            "word" => ValueWidth::Word,
+            w => panic!("unknown value width {w}"),
+        }
+    }
+
+    /// `kind,first,value,token,label` (decimal; token lowercase hex).
+    fn show(p: &NotePayload) -> String {
+        let (kind, first, value, token, label) = match *p {
+            NotePayload::Full {
+                note_secret,
+                value,
+                token,
+                label,
+            } => ("full", note_secret, value, token, label),
+            NotePayload::Blind {
+                note_address_hash,
+                value,
+                token,
+                label,
+            } => ("blind", note_address_hash, value, token, label),
+        };
+        format!(
+            "{kind},{},{value},{},{}",
+            dec(first),
+            hexs(&token.0),
+            dec(label)
+        )
+    }
+
+    pub fn run(op: &Value) -> Result<String> {
+        Ok(match s(&op["op"]) {
+            "payloadEncode" => hexs(&payload(op).encode(width(op))),
+            "payloadDecode" => show(&NotePayload::decode(&bytes(&op["pt"]))?),
+            "sealPayload" => {
+                let nd = payload(op).seal(
+                    width(op),
+                    &b32(&op["recipient"]),
+                    &SealEntropy {
+                        ephemeral_secret: b32(&op["eph"]),
+                        nonce: b24(&op["nonce"]),
+                        hint: b32(&op["hint"]),
+                    },
+                )?;
+                format!("{},{}", hex32(nd.hint), hexs(&nd.data))
+            }
+            "sealRaw" => hexs(&v2::seal(
+                &bytes(&op["pt"]),
+                &b32(&op["recipient"]),
+                &b32(&op["eph"]),
+                &b24(&op["nonce"]),
+            )?),
+            "openRaw" => v2::open(&bytes(&op["data"]), &b32(&op["priv"]))
+                .map_or_else(|| "none".to_string(), |pt| hexs(&pt)),
+            "openNote" => {
+                let k = Keys::from_signature(
+                    &bytes(&op["sig"]),
+                    addr(&op["signer"]),
+                    u64v(&op["index"]),
+                )?;
+                k.open_note(&bytes(&op["data"]))
+                    .map_or_else(|| "none".to_string(), |p| show(&p))
+            }
+            "aspCiphertext" => hexs(&v2::asp_ciphertext(
+                f(&op["nah"]),
+                addr(&op["token"]),
+                u128v(&op["value"]),
+                f(&op["depositSecret"]),
+                &b32(&op["aspPub"]),
+                &b32(&op["eph"]),
+                &b24(&op["nonce"]),
+            )?),
+            other => panic!("unknown discovery op {other}"),
+        })
+    }
+}
+
+#[cfg(not(feature = "keys-v2"))]
+mod discovery_ops {
+    use super::*;
+    pub fn run(op: &Value) -> Result<String> {
+        panic!("op {} needs --features keys-v2", s(&op["op"]))
+    }
+}
+
+/// `v2::abi` calldata builders (`onchain`).
+#[cfg(feature = "onchain")]
+mod abi_ops {
+    use super::*;
+    use ark_bn254::{Fq, Fq2, Fr, G1Affine, G2Affine};
+    use ark_ff::{BigInt, PrimeField};
+    use ark_groth16::Proof;
+    use num_bigint::BigUint;
+    use privacy_pools::alloy::primitives::U256;
+    use privacy_pools::v2::abi;
+    use privacy_pools::Groth16Proof;
+
+    fn big(v: &Value) -> BigInt<4> {
+        BigInt::try_from(s(v).parse::<BigUint>().unwrap()).unwrap()
+    }
+
+    fn fq(v: &Value) -> Fq {
+        Fq::from_bigint(big(v)).expect("coordinate below q")
+    }
+
+    fn fr(v: &Value) -> Fr {
+        Fr::from_bigint(big(v)).expect("public signal below r")
+    }
+
+    fn g1(v: &Value) -> G1Affine {
+        G1Affine::new_unchecked(fq(&v[0]), fq(&v[1]))
+    }
+
+    /// `{a: [x, y], b: [[x.c0, x.c1], [y.c0, y.c1]], c: [x, y], signals}`, the
+    /// snarkjs (unswapped) G2 order.
+    fn proof(v: &Value) -> Groth16Proof {
+        let b = &v["b"];
+        Groth16Proof {
+            proof: Proof {
+                a: g1(&v["a"]),
+                b: G2Affine::new_unchecked(
+                    Fq2::new(fq(&b[0][0]), fq(&b[0][1])),
+                    Fq2::new(fq(&b[1][0]), fq(&b[1][1])),
+                ),
+                c: g1(&v["c"]),
+            },
+            public_signals: v["signals"].as_array().unwrap().iter().map(fr).collect(),
+        }
+    }
+
+    fn shape(v: &Value) -> u8 {
+        s(v).parse().unwrap()
+    }
+
+    fn params(op: &Value) -> TransactParams {
+        TransactParams {
+            processor: addr(&op["processor"]),
+            data: bytes(&op["data"]),
+        }
+    }
+
+    fn calldata(b: privacy_pools::alloy::primitives::Bytes) -> String {
+        hexs(&b)
+    }
+
+    fn words<const N: usize>(xs: &[U256; N]) -> Value {
+        json!(xs.iter().map(|x| x.to_string()).collect::<Vec<_>>())
+    }
+
+    pub fn run(op: &Value) -> Result<String> {
+        Ok(match s(&op["op"]) {
+            "depositCalldata" => calldata(abi::deposit_calldata(
+                &proof(&op["proof"]),
+                &note_data(&op["noteData"]),
+                &bytes(&op["asp"]),
+            )?),
+            "transactCalldata" => calldata(abi::transact_calldata(
+                &proof(&op["proof"]),
+                shape(&op["n"]),
+                shape(&op["m"]),
+                &params(op),
+                &note_datas(&op["noteData"]),
+            )?),
+            "relayCalldata" => calldata(abi::relay_calldata(
+                &proof(&op["proof"]),
+                shape(&op["n"]),
+                shape(&op["m"]),
+                &params(op),
+                &note_datas(&op["noteData"]),
+            )?),
+            "ragequitCalldata" => calldata(abi::ragequit_calldata(&proof(&op["proof"]))?),
+            "setAuthPolicyCalldata" => calldata(abi::set_auth_policy_calldata(
+                f(&op["authDigest"]),
+                f(&op["nullifyingKeyHash"]),
+            )),
+            "setAuthPolicyWithSigCalldata" => calldata(abi::set_auth_policy_with_sig_calldata(
+                &SetAuthPolicy {
+                    keystore: addr(&op["keystore"]),
+                    chain_id: u64v(&op["chainId"]),
+                    account: addr(&op["account"]),
+                    auth_digest: f(&op["authDigest"]),
+                    nullifying_key_hash: f(&op["nullifyingKeyHash"]),
+                    deadline: u64v(&op["deadline"]),
+                },
+                &bytes(&op["signature"]),
+            )),
+            "updateAuthPolicyCalldata" => calldata(abi::update_auth_policy_calldata(
+                f(&op["old"]),
+                f(&op["new"]),
+                &fields(&op["siblings"]),
+            )?),
+            "setViewingKeyCalldata" => calldata(abi::set_viewing_key_calldata(&b32(&op["key"]))),
+            "transactProof" => {
+                let p =
+                    abi::transact_proof(&proof(&op["proof"]), shape(&op["n"]), shape(&op["m"]))?;
+                canon(&json!({
+                    "pA": words(&p.pA),
+                    "pB": [words(&p.pB[0]), words(&p.pB[1])],
+                    "pC": words(&p.pC),
+                    "pubSignals": p.pubSignals.iter()
+                        .map(|g| g.iter().map(|x| x.to_string()).collect::<Vec<_>>())
+                        .collect::<Vec<_>>(),
+                }))
+            }
+            "verifierKey" => hexs(
+                abi::verifier_key(s(&op["n"]).parse().unwrap(), s(&op["m"]).parse().unwrap())
+                    .as_slice(),
+            ),
+            "depositCost" => abi::deposit_cost(
+                u128v(&op["value"]),
+                U256::from_str_radix(s(&op["bps"]), 10).unwrap(),
+            )
+            .to_string(),
+            other => panic!("unknown calldata op {other}"),
+        })
+    }
+}
+
+#[cfg(not(feature = "onchain"))]
+mod abi_ops {
+    use super::*;
+    pub fn run(op: &Value) -> Result<String> {
+        panic!("op {} needs --features onchain", s(&op["op"]))
+    }
 }
 
 fn run(op: &Value) -> Result<String> {
@@ -343,6 +615,21 @@ fn run(op: &Value) -> Result<String> {
                 &tree(&op["aspLeaves"]),
             )?)?
         }
+
+        // --- stage 3: payloads, sealing, ASP ciphertext, calldata ----------------
+        "payloadEncode" | "payloadDecode" | "sealPayload" | "sealRaw" | "openRaw" | "openNote"
+        | "aspCiphertext" => discovery_ops::run(op)?,
+        "depositCalldata"
+        | "transactCalldata"
+        | "relayCalldata"
+        | "ragequitCalldata"
+        | "setAuthPolicyCalldata"
+        | "setAuthPolicyWithSigCalldata"
+        | "updateAuthPolicyCalldata"
+        | "setViewingKeyCalldata"
+        | "transactProof"
+        | "verifierKey"
+        | "depositCost" => abi_ops::run(op)?,
         other => panic!("unknown op {other}"),
     })
 }

@@ -1,0 +1,36 @@
+# Standalone (workspace-excluded) harness: a read-only live check of the
+# Privacy Pools v2 sync stack (`v2::Syncer`, `ChainLogs`, `StateTree`,
+# `KeystoreTree`, `discover`) against the Sepolia v9 deployment, over a real
+# alloy HTTP provider. Not built by `cargo test --workspace` (it needs the
+# network); run `just sepolia-sync` or `cargo run --release` here.
+[package]
+name = "sepolia-sync"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+# No proving here: skip the bundled circuits and rayon.
+privacy-pools = { path = "../../crates/privacy-pools", default-features = false, features = [
+    "onchain",
+    "keys-v2",
+] }
+alloy = { version = "2.0.1", default-features = false, features = [
+    "std",
+    "contract",
+    "rpc-types-eth",
+    "network",
+    "provider-http",
+    "reqwest-rustls-tls",
+    "rpc-client",
+    "json-rpc",
+    "transports",
+    "signer-local",
+] }
+# Counts JSON-RPC requests per method (a transport layer on the RPC client).
+tower = { version = "0.5", default-features = false }
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+futures = "0.3"
+rand = "0.8"
+anyhow = "1"
+serde_json = "1"

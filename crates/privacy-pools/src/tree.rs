@@ -79,10 +79,17 @@ impl MerkleProof {
 /// [`generate_proof`](LeanImt::generate_proof) to get circuit inputs. The hash
 /// is `Poseidon([left, right])`; a node with a single child takes that child's
 /// value directly.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct LeanImt {
     /// `nodes[0]` = leaves; `nodes[level]` = that level's nodes; last = `[root]`.
     nodes: Vec<Vec<Field>>,
+}
+
+/// An empty tree (same as [`LeanImt::new`]: one, empty, leaf level).
+impl Default for LeanImt {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl LeanImt {
@@ -132,6 +139,32 @@ impl LeanImt {
                 let sibling = self.nodes[level][index - 1];
                 node = poseidon2(sibling, node)?;
             }
+            index >>= 1;
+        }
+        let depth = self.depth();
+        self.nodes[depth] = vec![node];
+        Ok(())
+    }
+
+    /// Replace the leaf at array position `index` (zk-kit `update`), rehashing
+    /// its path to the root.
+    pub fn update(&mut self, mut index: usize, leaf: Field) -> Result<()> {
+        if index >= self.size() {
+            return Err(Error::Input(format!(
+                "leaf index {index} out of range (size {})",
+                self.size()
+            )));
+        }
+        let mut node = leaf;
+        for level in 0..self.depth() {
+            self.nodes[level][index] = node;
+            node = if index & 1 == 1 {
+                poseidon2(self.nodes[level][index - 1], node)?
+            } else if let Some(&right) = self.nodes[level].get(index + 1) {
+                poseidon2(node, right)?
+            } else {
+                node // a lone left child is promoted
+            };
             index >>= 1;
         }
         let depth = self.depth();

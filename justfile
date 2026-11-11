@@ -11,11 +11,11 @@ default:
 
 # Run the full Rust test suite (release).
 test:
-    cargo test --workspace --release --features privacy-pools/download,privacy-pools/keys-v2
+    cargo test --workspace --release --features privacy-pools/download,privacy-pools/keys-v2,privacy-pools/onchain
 
 # Lint with clippy (warnings as errors).
 lint:
-    cargo clippy --workspace --all-targets --features privacy-pools/download,privacy-pools/keys-v2 -- -D warnings
+    cargo clippy --workspace --all-targets --features privacy-pools/download,privacy-pools/keys-v2,privacy-pools/onchain -- -D warnings
 
 # Generate / refresh the bundled circuit artifacts (pass --force to rebuild).
 pull-circuits *args:
@@ -48,6 +48,10 @@ verify-onchain:
 # Full on-chain wallet lifecycle vs the deployed contract suite (needs foundry + git + bun).
 lifecycle:
     cd validation/anvil-lifecycle && ./lifecycle.sh
+
+# Read-only live check of the v2 sync stack vs Sepolia v9 (network; RPC_URL / CHUNK_SIZE / PIN_BLOCK optional).
+sepolia-sync:
+    cd validation/sepolia-sync && cargo run --release
 
 # Deep-fuzz a parser with cargo-fuzz (needs nightly + cargo-fuzz). target=parse_wtns|vkey, secs=time.
 fuzz target="parse_wtns" secs="60":

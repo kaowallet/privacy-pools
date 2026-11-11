@@ -24,8 +24,9 @@ crates/privacy-pools/
     commitment, tree, context  ── input derivation (Poseidon, LeanIMT, scope/label/context)
     account                    ── HD keys           (feature: account)
     onchain, sync, flow        ── wallet SDK        (feature: onchain / wallet)
-    v2/                        ── Privacy Pools v2: note, context, eip712, inputs, CircuitStore
-                                  (+ keys: keys-v2; embedded artifacts: partial-bundled-v2 / download)
+    v2/                        ── Privacy Pools v2: note, context, eip712, inputs, CircuitStore,
+                                  events, trees (+ keys, discovery: keys-v2; abi, sync: onchain;
+                                  embedded artifacts: partial-bundled-v2 / download)
 ```
 
 The `vendor/` module is the only non-arkworks proving glue: `read_zkey` and
@@ -95,15 +96,16 @@ outputs, LeanIMT roots vs the `withdraw` circuit's state/ASP roots, and
   one note). The other 24 zkeys install into a `v2::CircuitStore` directory on
   request.
 - `keys-v2` — `v2::Keys`: the v2 nullifying, revocable and X25519 viewing keys
-  from one EIP-712 wallet signature, byte-compatible with the official SDK
-  (pulls `hkdf` + `curve25519-dalek`).
+  from one EIP-712 wallet signature, and note encryption / discovery
+  (`seal`, `open`, `discover`), byte-compatible with the official SDK (pulls
+  `hkdf`, `curve25519-dalek` and `chacha20poly1305`).
 - `download` — `v2::CircuitStore::download`: fetch missing v2 zkeys from GitHub
   (blocking ureq + rustls, with progress and cancellation). Implies
   `partial-bundled-v2`.
 - `parallel` *(default)* — multi-threaded proving (rayon).
 - `account` — HD key derivation (`Account`), byte-compatible with the 0xbow SDK.
 - `onchain` — alloy ABI bindings, calldata builders, and the async `Syncer`
-  (pulls `alloy`, pinned to 2.0.1).
+  (pulls `alloy`, pinned to 2.0.1); with v2, `v2::abi` and `v2::Syncer`.
 - `wallet` — the full wallet SDK = `account` + `onchain`.
 
 **Bundle size:** with `bundled` on, the embedded artifacts add **~18.7 MB** to
@@ -274,6 +276,21 @@ The rest of the v2 surface, all byte-compatible with
   everything the circuit constrains (Merkle proofs, depths, value conservation,
   labels, `tokenIdOut`, duplicate notes) before proving, and give the expected
   `public_signals()`.
+- **Contracts** (`onchain`): `v2::abi` binds `PoolVault`, `Entrypoint`,
+  `Keystore`, `ASPRegistry` and `PrivacyPoolRelay`, with calldata builders for
+  deposit, transact, relay, ragequit and the keystore calls. Sepolia v9
+  predates `Keystore.setAuthPolicyWithSig`, and its verifiers still use the
+  1.0.0 dev keys, not the ceremony keys this crate proves with.
+- **Sync** (`onchain`): `v2::Syncer::scan` reads every v2 event into
+  `ChainLogs`; `state_tree()` / `keystore_tree()` rebuild both LeanIMTs
+  checking every event root; `verify_trees` anchors the final roots on-chain;
+  `state_activity(&tree)` ties each deposit, transact and ragequit to the
+  leaves it inserted. Logs may come from any source: take the head from, and
+  verify through, a trusted (helios) provider, and an invented note, a hidden
+  spend or a forged timestamp fails instead of reaching the wallet.
+- **Discovery** (`keys-v2`): `seal` / `open` the note ciphertexts (X25519 +
+  XChaCha20-Poly1305 + RLP), `discover` an account's notes by trial decryption
+  over the anchored activity, and `asp_ciphertext` for deposits.
 
 ## Validation
 
@@ -290,6 +307,11 @@ reference implementations:
   real wallet signatures, both EIP-712 digests, all note/leaf hashes, contexts,
   and the full deposit / ragequit / transact witness JSON for every NxM shape
   (0 mismatches over ~155k ops; `just differential-v2`).
+- **`validation/sepolia-sync/`** — read-only run of the v2 sync stack against
+  the live Sepolia v9 deployment: full and incremental scans, both trees
+  rebuilt and anchored on-chain, every pool operation anchored to its leaves,
+  samples against `commitments()` / `spentNullifiers()`, and the discovery
+  attacks anchoring stops (`just sepolia-sync`).
 - **`validation/anvil/`** — a Rust-generated proof is verified by the actual
   snarkjs `WithdrawalVerifier.sol` on a local anvil node: valid → `true`,
   tampered → `false`. So the proof + Solidity calldata are on-chain compatible.

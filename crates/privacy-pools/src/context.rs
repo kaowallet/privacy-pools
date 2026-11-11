@@ -36,6 +36,25 @@ impl Address {
         Ok(Address(arr))
     }
 
+    /// The EIP-55 mixed-case `0x…` form (what wallets and viem print).
+    pub fn to_checksum(self) -> String {
+        let lower = hex::encode(self.0);
+        let hash = keccak256(lower.as_bytes());
+        let mixed: String = lower
+            .chars()
+            .enumerate()
+            .map(|(i, c)| {
+                let nibble = (hash[i / 2] >> (4 * (1 - i % 2))) & 0xf;
+                if nibble >= 8 {
+                    c.to_ascii_uppercase()
+                } else {
+                    c
+                }
+            })
+            .collect();
+        format!("0x{mixed}")
+    }
+
     /// `uint256(uint160(address))` as a field element — how addresses and
     /// token ids enter Privacy Pools v2 circuits.
     pub fn to_field(self) -> Field {

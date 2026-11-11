@@ -42,9 +42,11 @@ onchain = ["dep:alloy"]
 # The full wallet SDK: account key derivation + on-chain sync/flows.
 wallet = ["onchain", "account"]
 # Privacy Pools v2 keys (`v2::Keys`) from one EIP-712 wallet signature,
-# byte-compatible with @0xbow/privacy-pools-v2-sdk `deriveKeysFromSignature`:
-# HKDF-SHA256 tree + X25519 viewing key. Pulls hkdf + curve25519-dalek.
-keys-v2 = ["dep:hkdf", "dep:curve25519-dalek"]
+# byte-compatible with @0xbow/privacy-pools-v2-sdk `deriveKeysFromSignature`
+# (HKDF-SHA256 tree + X25519 viewing key), and note encryption / discovery
+# (X25519 + XChaCha20-Poly1305 + RLP). Pulls hkdf, curve25519-dalek and
+# chacha20poly1305.
+keys-v2 = ["dep:hkdf", "dep:curve25519-dalek", "dep:chacha20poly1305"]
 
 [dependencies]
 # Witness generation (wasmer-free).
@@ -99,6 +101,11 @@ alloy = { version = "2.0.1", optional = true, default-features = false, features
 # (Both newer majors need Rust 1.85, above our MSRV.)
 hkdf = { version = "0.12", optional = true }
 curve25519-dalek = { version = "4.1", optional = true, default-features = false }
+# v2 note encryption (`keys-v2`): XChaCha20-Poly1305, as the SDK's @noble/ciphers.
+# 0.10 stays on the digest/cipher 0.10 line already in the tree (0.11 needs 1.85).
+chacha20poly1305 = { version = "0.10", optional = true, default-features = false, features = [
+    "alloc",
+] }
 
 # Blocking HTTP for the `download` feature. rustls only (no gzip, no native-tls).
 ureq = { version = "3.5", optional = true, default-features = false, features = [

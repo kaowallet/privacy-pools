@@ -1,0 +1,155 @@
+//! The v2 state and keystore trees, rebuilt from their contract events.
+//!
+//! Both are canonical LeanIMTs (verified against every root of the Sepolia v9
+//! deployment). Each event carries the post-operation root, so applying one
+//! checks the index and the root and fails loudly on any mismatch — logs from
+//! an untrusted source cannot silently corrupt a tree. After an error the tree
+//! is no longer usable: discard it and rescan. Anchor the final roots on-chain
+//! with the `onchain` syncer's root checks.
+//!
+//! - **State tree** (`PoolVault`): every deposit, transact and ragequit emits one
+//!   `LeavesInserted(newLeaves, root, startIndex)`; `startIndex` is the size
+//!   before the insert (0-based). Leaves are commitment and nullifier leaves.
+//! - **Keystore tree** (`Keystore`): `LeafInserted(leaf, root, index)` registers
+//!   an account; `LeafUpdated(leaf, root, index)` rotates its revocable key in
+//!   place.
+
+use crate::error::{Error, Result};
+use crate::field::Field;
+use crate::tree::{LeanImt, MerkleProof};
+
+/// The pool's state tree (commitment + nullifier leaves).
+#[derive(Clone, Debug, Default)]
+pub struct StateTree {
+    tree: LeanImt,
+}
+
+impl StateTree {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Apply a `LeavesInserted(leaves, root, start_index)` event.
+    pub fn apply_leaves_inserted(
+        &mut self,
+        leaves: &[Field],
+        root: Field,
+        start_index: u64,
+    ) -> Result<()> {
+        if start_index != self.size() as u64 {
+            return Err(Error::Chain(format!(
+                "state tree: LeavesInserted at index {start_index}, but the tree has {} leaves \
+                 (missing or duplicated logs)",
+                self.size()
+            )));
+        }
+        self.tree.insert_many(leaves)?;
+        check_root(&self.tree, root, "state")
+    }
+
+    pub fn size(&self) -> usize {
+        self.tree.size()
+    }
+
+    /// The current root (`None` while empty).
+    pub fn root(&self) -> Option<Field> {
+        self.tree.root()
+    }
+
+    /// The underlying LeanIMT (for building circuit inputs).
+    pub fn tree(&self) -> &LeanImt {
+        &self.tree
+    }
+
+    /// Position of the first occurrence of `leaf`.
+    pub fn position(&self, leaf: Field) -> Option<usize> {
+        self.tree.leaves().iter().position(|&l| l == leaf)
+    }
+
+    /// A membership proof of `leaf`, if present.
+    pub fn proof(&self, leaf: Field) -> Result<Option<MerkleProof>> {
+        self.position(leaf)
+            .map(|i| self.tree.generate_proof(i))
+            .transpose()
+    }
+}
+
+/// The keystore tree (one leaf per registered account).
+#[derive(Clone, Debug, Default)]
+pub struct KeystoreTree {
+    tree: LeanImt,
+}
+
+impl KeystoreTree {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Apply a `LeafInserted(leaf, root, index)` event (a registration).
+    pub fn apply_leaf_inserted(&mut self, leaf: Field, root: Field, index: u64) -> Result<()> {
+        if index != self.size() as u64 {
+            return Err(Error::Chain(format!(
+                "keystore tree: LeafInserted at index {index}, but the tree has {} leaves",
+                self.size()
+            )));
+        }
+        self.tree.insert(leaf)?;
+        check_root(&self.tree, root, "keystore")
+    }
+
+    /// Apply a `LeafUpdated(leaf, root, index)` event (a key rotation).
+    pub fn apply_leaf_updated(&mut self, leaf: Field, root: Field, index: u64) -> Result<()> {
+        let position = usize::try_from(index)
+            .ok()
+            .filter(|&i| i < self.size())
+            .ok_or_else(|| {
+                Error::Chain(format!(
+                    "keystore tree: LeafUpdated at index {index}, but the tree has {} leaves",
+                    self.size()
+                ))
+            })?;
+        self.tree.update(position, leaf)?;
+        check_root(&self.tree, root, "keystore")
+    }
+
+    pub fn size(&self) -> usize {
+        self.tree.size()
+    }
+
+    /// The current root (`None` while empty).
+    pub fn root(&self) -> Option<Field> {
+        self.tree.root()
+    }
+
+    /// The underlying LeanIMT (for building circuit inputs).
+    pub fn tree(&self) -> &LeanImt {
+        &self.tree
+    }
+}
+
+/// The ASP association set from leaves served off-chain (HTTP or IPFS),
+/// accepted only if their LeanIMT root — in served order, never re-sorted —
+/// equals the on-chain `ASPRegistry.latestASPRoot()`.
+pub fn association_set(leaves: &[Field], onchain_root: Field) -> Result<LeanImt> {
+    if leaves.len() > 1 << super::ASP_MAX_DEPTH {
+        return Err(Error::Input(format!(
+            "{} association-set leaves exceed the circuit's 2^{}",
+            leaves.len(),
+            super::ASP_MAX_DEPTH
+        )));
+    }
+    let tree = LeanImt::from_leaves(leaves)?;
+    check_root(&tree, onchain_root, "association set")?;
+    Ok(tree)
+}
+
+fn check_root(tree: &LeanImt, expected: Field, what: &str) -> Result<()> {
+    match tree.root() {
+        Some(root) if root == expected => Ok(()),
+        got => Err(Error::Chain(format!(
+            "{what} tree root mismatch: rebuilt {}, expected {}",
+            got.map(|r| r.to_decimal()).unwrap_or_else(|| "none".into()),
+            expected.to_decimal()
+        ))),
+    }
+}
