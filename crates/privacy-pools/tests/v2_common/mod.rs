@@ -29,8 +29,11 @@ pub fn leaves_of(event: &Event, ts: u64) -> Option<Vec<Field>> {
 
 /// `events` as a chain would log them: every `Deposited` / `Transacted` /
 /// `Ragequit` is preceded, in its transaction, by the `LeavesInserted` it
-/// implies. To make room, an event's log index `i` becomes `2i + 1` and its
-/// `LeavesInserted` sits at `2i` ([`pos`]).
+/// implies, and every `Deposited` also by the `Note` a deposit always emits
+/// between the two (an empty placeholder: tests that need a real
+/// announcement add their own `Note` event, wherever they like). To make
+/// room, an event's log index `i` becomes `3i + 2`, its `LeavesInserted` sits
+/// at `3i` and a deposit's placeholder `Note` at `3i + 1` ([`pos`]).
 pub fn with_leaves(events: impl IntoIterator<Item = ChainEvent>) -> ChainLogs {
     let mut events: Vec<ChainEvent> = events.into_iter().collect();
     events.sort_by_key(|e| e.meta.position);
@@ -43,7 +46,7 @@ pub fn with_leaves(events: impl IntoIterator<Item = ChainEvent>) -> ChainLogs {
             let start_index = tree.size() as u64;
             tree.insert_many(&leaves).unwrap();
             let mut meta = e.meta;
-            meta.position.log_index -= 1;
+            meta.position.log_index -= 2;
             out.push(ChainEvent {
                 meta,
                 event: Event::LeavesInserted {
@@ -52,6 +55,16 @@ pub fn with_leaves(events: impl IntoIterator<Item = ChainEvent>) -> ChainLogs {
                     start_index,
                 },
             });
+            if matches!(e.event, Event::Deposited { .. }) {
+                meta.position.log_index += 1;
+                out.push(ChainEvent {
+                    meta,
+                    event: Event::Note {
+                        hint: [0; 32],
+                        data: Vec::new(),
+                    },
+                });
+            }
         }
         out.push(e);
     }
@@ -72,5 +85,36 @@ pub fn anchored(
 
 /// Where [`with_leaves`] moves log index `i`.
 pub const fn pos(i: u64) -> u64 {
-    2 * i + 1
+    3 * i + 2
+}
+
+/// Put back the `Note` of every `Deposited` in `logs` that lacks one.
+///
+/// The recorded Sepolia fixtures that keep only the tree-relevant PoolVault
+/// events (`LeavesInserted`, `Deposited`, `Transacted`, `Ragequit`) leave the
+/// `Note` logs out. On-chain a deposit's `Note` sits at the log index between
+/// its `LeavesInserted` and its `Deposited`; this adds an empty stand-in
+/// there, so the logs are complete the way `ChainLogs::state_activity`
+/// requires (a real source that drops them is refused).
+pub fn restore_deposit_notes(logs: &mut ChainLogs) {
+    let missing: Vec<ChainEvent> = logs
+        .events()
+        .iter()
+        .filter(|e| matches!(e.event, Event::Deposited { .. }))
+        .filter_map(|e| {
+            let mut meta = e.meta;
+            meta.position.log_index = meta.position.log_index.checked_sub(1)?;
+            let held = logs.events().iter().any(|x| {
+                x.meta.position == meta.position && matches!(x.event, Event::Note { .. })
+            });
+            (!held).then(|| ChainEvent {
+                meta,
+                event: Event::Note {
+                    hint: [0; 32],
+                    data: Vec::new(),
+                },
+            })
+        })
+        .collect();
+    logs.extend(missing);
 }

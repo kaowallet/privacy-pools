@@ -666,3 +666,37 @@ fn rejected_keystore_events_leave_the_tree_unchanged() {
         .unwrap();
     assert_eq!(t.root(), shadow.root());
 }
+
+/// The keystore tree is updated in place (no copy per event), so a rejected
+/// event has to be undone exactly — at every size, including the inserts
+/// that would have grown the tree by a level and the empty tree.
+#[test]
+fn rejected_keystore_events_are_undone_exactly_at_every_size() {
+    use privacy_pools::v2::KeystoreTree;
+    use privacy_pools::LeanImt;
+    let bogus = Field::from(123_456_789u64);
+    let mut t = KeystoreTree::new();
+    let mut shadow = LeanImt::new();
+    for n in 0..=33u64 {
+        // A wrong-root insert at the current size, then a wrong-root update of
+        // every leaf: each must leave the tree exactly as the shadow.
+        assert!(t.apply_leaf_inserted(Field::from(7_000 + n), bogus, n).is_err());
+        for i in 0..n {
+            assert!(t.apply_leaf_updated(Field::from(8_000 + i), bogus, i).is_err());
+        }
+        assert_eq!(t.size(), shadow.size(), "size {n}");
+        assert_eq!(t.root(), shadow.root(), "size {n}");
+        assert_eq!(t.tree().leaves(), shadow.leaves(), "size {n}");
+        for i in 0..n as usize {
+            assert_eq!(
+                t.tree().generate_proof(i).unwrap(),
+                shadow.generate_proof(i).unwrap(),
+                "size {n}, leaf {i}"
+            );
+        }
+        // The honest insert still applies.
+        let leaf = Field::from(1_000 + n);
+        shadow.insert(leaf).unwrap();
+        t.apply_leaf_inserted(leaf, shadow.root().unwrap(), n).unwrap();
+    }
+}

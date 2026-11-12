@@ -295,9 +295,9 @@ fn state_activity_ties_each_operation_to_its_leaves() {
         ev(8, 1, ragequit(30, 91)),
         // Two transacts batched in one tx (a relayBatch).
         ev(9, 1, transact(&[22], &[92, 93])),
-        ev(9, 5, transact(&[], &[94])),
+        ev(9, 5, transact(&[23], &[94])),
     ]);
-    assert_eq!(tree.size(), 1 + 3 + 1 + 3 + 1);
+    assert_eq!(tree.size(), 1 + 3 + 1 + 3 + 2);
     let leaves = tree.tree().leaves();
 
     let mut c: Vec<(Field, u64, u64)> = act
@@ -308,7 +308,13 @@ fn state_activity_ties_each_operation_to_its_leaves() {
     c.sort_by_key(|x| x.1);
     assert_eq!(
         c,
-        [(f(10), 0, 3), (f(20), 1, 7), (f(21), 2, 7), (f(22), 5, 9)]
+        [
+            (f(10), 0, 3),
+            (f(20), 1, 7),
+            (f(21), 2, 7),
+            (f(22), 5, 9),
+            (f(23), 8, 9)
+        ]
     );
     let mut n: Vec<(Field, u64)> = act
         .nullifiers
@@ -318,7 +324,7 @@ fn state_activity_ties_each_operation_to_its_leaves() {
     n.sort_by_key(|x| x.1);
     assert_eq!(
         n,
-        [(f(90), 3), (f(91), 4), (f(92), 6), (f(93), 7), (f(94), 8)]
+        [(f(90), 3), (f(91), 4), (f(92), 6), (f(93), 7), (f(94), 9)]
     );
 
     // Each entry's timestamp and index name its leaf in the tree.
@@ -706,4 +712,104 @@ fn nested_pairing_still_rejects_hidden_and_mismatched_operations() {
         &|_| {},
     ));
     assert!(m.contains("no LeavesInserted before it"), "{m}");
+}
+
+/// A deposit always emits `LeavesInserted, Note, Deposited` back to back, so
+/// a log source that drops a deposit's `Note` (which no root covers) is
+/// refused instead of making discovery silently miss the note.
+#[test]
+fn state_activity_requires_a_deposits_note() {
+    let run = |build: &dyn Fn(&mut Tx)| {
+        let mut tree = privacy_pools::LeanImt::new();
+        let mut tx = Tx {
+            tree: &mut tree,
+            block: 11,
+            hash: 2,
+            out: Vec::new(),
+        };
+        build(&mut tx);
+        let logs = logs_of_txs(vec![tx.out]);
+        let state = logs.state_tree().unwrap();
+        logs.state_activity(&state)
+    };
+    let no_note = |r: privacy_pools::Result<privacy_pools::v2::StateActivity>| match r {
+        Err(Error::Chain(m)) => assert!(m.contains("has no Note after its LeavesInserted"), "{m}"),
+        other => panic!("expected the missing-Note error, got {other:?}"),
+    };
+
+    // As the chain logs it.
+    assert!(run(&|t| t.deposit(222)).is_ok());
+    // More than one announcement is tolerated (extra Notes change nothing).
+    assert!(run(&|t| {
+        t.open_commitment(222);
+        t.note();
+        t.note();
+        t.deposited(222);
+    })
+    .is_ok());
+
+    // The Note is withheld.
+    no_note(run(&|t| {
+        t.open_commitment(222);
+        t.deposited(222);
+    }));
+    // A Note elsewhere in the transaction is not the deposit's.
+    no_note(run(&|t| {
+        t.note();
+        t.open_commitment(222);
+        t.deposited(222);
+        t.note();
+    }));
+    // Nor is another operation's: a deposit nested in a ragequit payout
+    // without its own Note, and a later deposit's Note.
+    no_note(run(&|t| {
+        t.open_nullifier(999);
+        t.open_commitment(222);
+        t.deposited(222);
+        t.ragequit(111, 999);
+        t.deposit(223);
+    }));
+}
+
+/// A transact spends at least one note and creates at least one (the verifier
+/// router registers no `0xM` / `Nx0` circuit), so a deposit served as
+/// `Transacted{[c], []}` or a ragequit as `Transacted{[], [n]}` — whose leaves
+/// are the same — is refused.
+#[test]
+fn state_activity_rejects_a_transact_without_inputs_or_outputs() {
+    let run = |commitments: &[u64], nullifiers: &[u64]| {
+        let mut tree = privacy_pools::LeanImt::new();
+        let mut tx = Tx {
+            tree: &mut tree,
+            block: 11,
+            hash: 2,
+            out: Vec::new(),
+        };
+        let ts = tx.ts();
+        let leaves = commitments
+            .iter()
+            .map(|c| note::commitment_leaf(f(*c), ts).unwrap())
+            .chain(
+                nullifiers
+                    .iter()
+                    .map(|n| note::nullifier_leaf(f(*n), ts).unwrap()),
+            )
+            .collect();
+        tx.leaves_inserted(leaves);
+        tx.note();
+        tx.log(transact(commitments, nullifiers));
+        let logs = logs_of_txs(vec![tx.out]);
+        let state = logs.state_tree().unwrap();
+        logs.state_activity(&state)
+    };
+    assert!(run(&[20], &[90]).is_ok());
+    assert!(run(&[20, 21], &[90, 91, 92]).is_ok());
+    for (commitments, nullifiers) in [(&[20u64][..], &[][..]), (&[][..], &[90u64][..])] {
+        match run(commitments, nullifiers) {
+            Err(Error::Chain(m)) => {
+                assert!(m.contains("spends and creates at least one note"), "{m}")
+            }
+            other => panic!("expected a shape error, got {other:?}"),
+        }
+    }
 }

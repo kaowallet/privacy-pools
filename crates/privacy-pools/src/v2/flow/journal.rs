@@ -21,7 +21,12 @@
 //! 3. After every verified sync, [`reconcile`] it against the anchored
 //!    [`StateActivity`] and the verified [`KeystoreTree`]:
 //!    - [`OpOutcome::Landed`] / [`OpOutcome::Rotated`]: done; drop the entry
-//!      once the block is final (keep it, and the lock, until then);
+//!      once the block is final (keep it, and the lock, until then) and, for
+//!      an operation that created notes for this wallet (a deposit, a
+//!      transact's change), once those notes are in its records — `discover`
+//!      depends on `Note` logs, which a log source can corrupt or, for a
+//!      transact, drop without failing any check, so a note it does not
+//!      return must be recorded from this entry, not lost with it;
 //!    - [`OpOutcome::NotSeen`]: rebroadcast the **same** transaction — never
 //!      re-prepare a deposit (new secrets would make a second deposit) — after
 //!      checking a transact's roots (`Syncer::check_proof_roots`) or a

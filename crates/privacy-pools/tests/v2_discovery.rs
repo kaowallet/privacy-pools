@@ -582,7 +582,8 @@ fn c2_transact_note_data_matches_sdk() {
     let spend = ChainEvent {
         meta: meta_at(0xb9, 0),
         event: Event::Transacted {
-            commitments: vec![],
+            // A transact always creates a note too (here: someone's change).
+            commitments: vec![Field::from(4242u64)],
             nullifiers: vec![fa[0].nullifier],
             asset: NATIVE_ASSET,
             withdrawn: change.value,
@@ -595,8 +596,8 @@ fn c2_transact_note_data_matches_sdk() {
     let spent = spent.expect("spent");
     assert_eq!(spent.meta.position.block, 0xb9);
     assert_eq!(spent.timestamp, 1_000 + 0xb9);
-    // Leaves: [cc, rc, n77, n_change].
-    assert_eq!(spent.leaf_index, 3);
+    // Leaves: [cc, rc, n77, c4242, n_change].
+    assert_eq!(spent.leaf_index, 4);
 
     // Dropping that `Transacted` but keeping its `LeavesInserted` (a source
     // hiding the spend) fails instead of showing the note unspent.

@@ -12,10 +12,29 @@
 //! and [`ChainLogs::state_activity`] accepts a deposit, transact or ragequit
 //! only if the leaves it implies — `P(TAG, value, block.timestamp)` — are the
 //! leaves its transaction inserted into that verified tree. A log source can
-//! therefore not invent a note, hide a spend or lie about a timestamp; it can
-//! only withhold logs, which fails the rebuild or the anchor. Values read
-//! straight from logs without such a check ([`ChainLogs::auth_digest`],
-//! [`ChainLogs::viewing_key`]) are hints, see their docs.
+//! therefore not invent a note, hide a spend or lie about a timestamp, and
+//! withholding a `LeavesInserted` or a body event fails the rebuild or the
+//! anchor.
+//!
+//! What no root covers, and so stays the source's word:
+//! - **`Note` logs.** A deposit always announces exactly one note, so a
+//!   `Deposited` without a `Note` is refused; but a transact announces any
+//!   number, and nothing binds a `Note`'s bytes. A source can drop a
+//!   transact's `Note` or corrupt any `Note`, and discovery then silently
+//!   misses that note (it can never be made to accept a wrong one: a note
+//!   counts only if its recomputed commitment is in the verified activity).
+//!   Keep the notes the wallet created itself from its own records rather
+//!   than from rediscovery, and treat "nothing found" from one source as
+//!   "nothing found by that source".
+//! - **Which operation inserted a leaf, and where its log sits.** A leaf
+//!   binds its value, its tag (commitment or nullifier) and the timestamp —
+//!   not whether a commitment came from a deposit or a transact, or a
+//!   nullifier from a transact or a ragequit, nor the block number, log index
+//!   or transaction hash. Shapes the contracts cannot produce are refused (a
+//!   `Transacted` without inputs or without outputs), but [`Insertion::kind`]
+//!   and [`Insertion::meta`] are otherwise as reported.
+//! - Values read straight from logs ([`ChainLogs::auth_digest`],
+//!   [`ChainLogs::viewing_key`]) are hints, see their docs.
 
 use std::collections::HashMap;
 
@@ -283,11 +302,27 @@ impl ChainLogs {
     /// …, Transacted | Ragequit`, so a body closes the **latest** open
     /// `LeavesInserted` of its transaction, and every one must be closed
     /// before the transaction's logs end.
+    ///
+    /// Two shapes the contracts always produce are required as well: a
+    /// `Deposited` has a `Note` between its `LeavesInserted` and itself
+    /// (`PoolVault.deposit` emits the three back to back), so a source that
+    /// drops a deposit's announcement is caught; and a `Transacted` has at
+    /// least one nullifier and one commitment (the verifier router registers
+    /// no `0×M` or `N×0` circuit), so a deposit or a ragequit cannot be served
+    /// as a transact. See the module docs for what stays unverified.
     pub fn state_activity(&self, state: &StateTree) -> Result<StateActivity> {
+        /// A `LeavesInserted` waiting for its body.
+        struct Open<'a> {
+            inserted: &'a ChainEvent,
+            leaves: &'a [Field],
+            start: u64,
+            /// `Note` logs seen since, while it was the innermost open one.
+            notes: usize,
+        }
         let mut out = StateActivity::default();
         // The `LeavesInserted` of the current transaction still waiting for
         // their body, innermost last.
-        let mut open: Vec<(&ChainEvent, &[Field], u64)> = Vec::new();
+        let mut open: Vec<Open> = Vec::new();
         for e in &self.events {
             let (kind, commitments, nullifiers): (InsertKind, &[Field], &[Field]) = match &e.event {
                 Event::LeavesInserted {
@@ -296,12 +331,25 @@ impl ChainLogs {
                     ..
                 } => {
                     // Operations only nest within one transaction.
-                    if let Some(&(prev, _, _)) = open.last() {
-                        if !same_tx(&prev.meta, &e.meta) {
-                            return Err(unmatched(prev));
+                    if let Some(prev) = open.last() {
+                        if !same_tx(&prev.inserted.meta, &e.meta) {
+                            return Err(unmatched(prev.inserted));
                         }
                     }
-                    open.push((e, leaves.as_slice(), *start_index));
+                    open.push(Open {
+                        inserted: e,
+                        leaves: leaves.as_slice(),
+                        start: *start_index,
+                        notes: 0,
+                    });
+                    continue;
+                }
+                Event::Note { .. } => {
+                    // Logs between a LeavesInserted and its body belong to
+                    // that operation's transaction, so the position decides.
+                    if let Some(op) = open.last_mut() {
+                        op.notes += 1;
+                    }
                     continue;
                 }
                 Event::Deposited { commitment, .. } => {
@@ -317,7 +365,13 @@ impl ChainLogs {
                 }
                 _ => continue,
             };
-            let Some((inserted, leaves, start)) = open.pop() else {
+            let Some(Open {
+                inserted,
+                leaves,
+                start,
+                notes,
+            }) = open.pop()
+            else {
                 return Err(Error::Chain(format!(
                     "pool event at {} has no LeavesInserted before it in its transaction \
                      (invented or reordered logs)",
@@ -326,6 +380,25 @@ impl ChainLogs {
             };
             if !same_tx(&inserted.meta, &e.meta) {
                 return Err(unmatched(inserted));
+            }
+            match kind {
+                InsertKind::Deposit if notes == 0 => {
+                    return Err(Error::Chain(format!(
+                        "Deposited at {} has no Note after its LeavesInserted (incomplete \
+                         logs: every deposit announces its note)",
+                        at(&e.meta)
+                    )));
+                }
+                InsertKind::Transact if commitments.is_empty() || nullifiers.is_empty() => {
+                    return Err(Error::Chain(format!(
+                        "Transacted at {} has {} nullifiers and {} commitments: a transact \
+                         spends and creates at least one note (relabelled or forged logs)",
+                        at(&e.meta),
+                        nullifiers.len(),
+                        commitments.len()
+                    )));
+                }
+                _ => {}
             }
             let ts = e
                 .meta
@@ -369,7 +442,7 @@ impl ChainLogs {
             }
         }
         match open.last() {
-            Some(&(prev, _, _)) => Err(unmatched(prev)),
+            Some(prev) => Err(unmatched(prev.inserted)),
             None => Ok(out),
         }
     }

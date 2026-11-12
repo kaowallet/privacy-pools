@@ -106,7 +106,8 @@ fn meta_of(logs: &ChainLogs, block: u64) -> LogMeta {
     logs.events()
         .iter()
         .find(|e| {
-            e.meta.position.block == block && !matches!(e.event, Event::LeavesInserted { .. })
+            e.meta.position.block == block
+                && !matches!(e.event, Event::LeavesInserted { .. } | Event::Note { .. })
         })
         .unwrap()
         .meta
@@ -336,6 +337,9 @@ fn sepolia_logs() -> ChainLogs {
         logs.extend(syncer.decode(&log).unwrap());
     }
     assert_eq!(logs.events().len(), 10);
+    // The fixture keeps no Note logs; the chain has one per deposit.
+    v2_common::restore_deposit_notes(&mut logs);
+    assert_eq!(logs.events().len(), 12);
     logs
 }
 

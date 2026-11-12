@@ -1721,12 +1721,20 @@ fn discovery(
             },
         },
     ];
+    // A transact always creates a note too: its leaves are [outputs.., nullifiers..].
+    let change = Field::from(0x5eed_c4a9_u64);
     let spend = [
-        inserted(head + 2, vec![note::nullifier_leaf(nullifier, ts)?])?,
+        inserted(
+            head + 2,
+            vec![
+                note::commitment_leaf(change, ts)?,
+                note::nullifier_leaf(nullifier, ts)?,
+            ],
+        )?,
         ChainEvent {
             meta: meta(head + 2, 1),
             event: Event::Transacted {
-                commitments: vec![],
+                commitments: vec![change],
                 nullifiers: vec![nullifier],
                 asset: v2::NATIVE_ASSET,
                 withdrawn: note.value,
@@ -1755,7 +1763,7 @@ fn discovery(
     let found = discover_in(&both)?;
     rep.check(
         "positive control: its nullifier leaf + Transacted mark it spent",
-        found.len() == 1 && found[0].spent.map(|s| s.leaf_index) == Some(state.size() as u64 + 1),
+        found.len() == 1 && found[0].spent.map(|s| s.leaf_index) == Some(state.size() as u64 + 2),
         "",
     );
 
@@ -1777,6 +1785,33 @@ fn discovery(
         hidden.is_err(),
         hidden
             .map(|f| format!("spent = {:?}", f.first().map(|d| d.spent.is_some())))
+            .unwrap_or_else(|e| e.to_string()),
+    );
+    // A withheld announcement: the deposit's Note dropped (no root covers Note logs, but a
+    // deposit always has one between its LeavesInserted and its Deposited).
+    let unannounced = discover_in(&[deposit[0].clone(), deposit[2].clone()]);
+    rep.check(
+        "attack: a Deposited without its Note (withheld announcement) is rejected",
+        unannounced.is_err(),
+        unannounced
+            .map(|f| format!("{} found", f.len()))
+            .unwrap_or_else(|e| e.to_string()),
+    );
+    // A relabelled operation: the deposit served as a transact with no inputs (same leaf).
+    let mut relabelled = deposit.clone();
+    relabelled[2].event = Event::Transacted {
+        commitments: vec![commitment],
+        nullifiers: vec![],
+        asset: v2::NATIVE_ASSET,
+        withdrawn: 0,
+        caller: Address::ZERO,
+    };
+    let relabelled = discover_in(&relabelled);
+    rep.check(
+        "attack: a deposit served as a Transacted without inputs is rejected",
+        relabelled.is_err(),
+        relabelled
+            .map(|f| format!("{} found", f.len()))
             .unwrap_or_else(|e| e.to_string()),
     );
     // A forged timestamp on the body (the leaf binds the real one).

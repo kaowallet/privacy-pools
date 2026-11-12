@@ -4,9 +4,9 @@
 //! deployment). Each event carries the post-operation root, so applying one
 //! checks the index and the root and fails loudly on any mismatch — logs from
 //! an untrusted source cannot silently corrupt a tree. A rejected keystore
-//! event leaves the keystore tree unchanged; after a state-tree error the
-//! state tree is no longer usable (it is too large to copy per event):
-//! discard it and rescan. Anchor the final roots on-chain
+//! event leaves the keystore tree unchanged (it is put back, without copying
+//! the tree per event); after a state-tree error the state tree is no longer
+//! usable: discard it and rescan. Anchor the final roots on-chain
 //! with the `onchain` syncer's root checks.
 //!
 //! - **State tree** (`PoolVault`): every deposit, transact and ragequit emits one
@@ -95,12 +95,18 @@ impl KeystoreTree {
                 self.size()
             )));
         }
-        // Commit only a root-checked tree: a rejected event leaves it as it was.
-        let mut next = self.tree.clone();
-        next.insert(leaf)?;
-        check_root(&next, root, "keystore")?;
-        self.tree = next;
-        Ok(())
+        // Apply in place (a copy per event makes a rebuild quadratic) and put
+        // the tree back if the event is rejected: without its last leaf it is
+        // exactly the tree before the insert.
+        let applied = self
+            .tree
+            .insert(leaf)
+            .and_then(|()| check_root(&self.tree, root, "keystore"));
+        if applied.is_err() {
+            let before = &self.tree.leaves()[..index as usize];
+            self.tree = LeanImt::from_leaves(before)?;
+        }
+        applied
     }
 
     /// Apply a `LeafUpdated(leaf, root, index)` event (a key rotation).
@@ -114,11 +120,17 @@ impl KeystoreTree {
                     self.size()
                 ))
             })?;
-        let mut next = self.tree.clone();
-        next.update(position, leaf)?;
-        check_root(&next, root, "keystore")?;
-        self.tree = next;
-        Ok(())
+        // In place, as above; writing the old leaf back restores every node
+        // on its path.
+        let old = self.tree.leaves()[position];
+        let applied = self
+            .tree
+            .update(position, leaf)
+            .and_then(|()| check_root(&self.tree, root, "keystore"));
+        if applied.is_err() {
+            self.tree.update(position, old)?;
+        }
+        applied
     }
 
     pub fn size(&self) -> usize {

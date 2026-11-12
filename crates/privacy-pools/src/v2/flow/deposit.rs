@@ -250,8 +250,13 @@ impl fmt::Debug for DepositEntropy {
 
 // --- prepare -------------------------------------------------------------------
 
-/// Everything a deposit sends, ready to prove: keep it (sealed at rest)
-/// until the deposit is final, together with the proof.
+/// Everything a deposit sends, ready to prove: keep it (sealed at rest),
+/// together with the proof, until the deposit is final **and** its note is
+/// in the wallet's records. Discovery reads the note back from a `Note` log,
+/// and no root covers a `Note`'s bytes: if a verified scan shows the
+/// commitment inserted but `discover` does not return the note, record it
+/// from here (`note`, and the insertion from
+/// `StateActivity::commitments`) instead of dropping it.
 ///
 /// The proof binds `note_data` through `inputs.context`, so `note_data`
 /// must never be re-sealed or re-hinted after proving (the vault would
