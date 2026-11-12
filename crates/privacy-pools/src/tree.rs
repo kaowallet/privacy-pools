@@ -100,10 +100,25 @@ impl LeanImt {
     }
 
     /// Build directly from a list of leaves (insertion order preserved).
+    ///
+    /// Level by level: each internal node is hashed once (n − 1 hashes), so
+    /// this is several times faster than inserting one leaf at a time, and
+    /// gives the same tree.
     pub fn from_leaves(leaves: &[Field]) -> Result<Self> {
-        let mut t = Self::new();
-        t.insert_many(leaves)?;
-        Ok(t)
+        let mut nodes = vec![leaves.to_vec()];
+        while nodes.last().is_some_and(|level| level.len() > 1) {
+            let level = nodes.last().expect("non-empty");
+            let next = level
+                .chunks(2)
+                .map(|pair| match *pair {
+                    [left, right] => poseidon2(left, right),
+                    [lone] => Ok(lone), // a lone left child is promoted
+                    _ => unreachable!("chunks(2)"),
+                })
+                .collect::<Result<Vec<_>>>()?;
+            nodes.push(next);
+        }
+        Ok(Self { nodes })
     }
 
     /// Number of leaves.

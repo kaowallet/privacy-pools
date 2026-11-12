@@ -80,3 +80,32 @@ fn wrong_leaf_or_index_fails() {
 
     assert!(tree.generate_proof(8).is_err()); // out of range
 }
+
+/// `from_leaves` builds level by level; it must give exactly the tree that
+/// inserting one leaf at a time gives (root, depth, and every proof).
+#[test]
+fn level_wise_build_matches_incremental_inserts() {
+    for n in 0..=70u64 {
+        let ls = leaves(n);
+        let batch = LeanImt::from_leaves(&ls).unwrap();
+        let mut one_by_one = LeanImt::new();
+        for &l in &ls {
+            one_by_one.insert(l).unwrap();
+        }
+        assert_eq!(batch.size(), one_by_one.size(), "n={n}");
+        assert_eq!(batch.depth(), one_by_one.depth(), "n={n}");
+        assert_eq!(batch.root(), one_by_one.root(), "n={n}");
+        for i in 0..n as usize {
+            assert_eq!(
+                batch.generate_proof(i).unwrap(),
+                one_by_one.generate_proof(i).unwrap(),
+                "n={n} i={i}"
+            );
+        }
+        // And it keeps growing like an incrementally built tree.
+        let mut grown = batch.clone();
+        grown.insert(Field::from(9_999u64)).unwrap();
+        one_by_one.insert(Field::from(9_999u64)).unwrap();
+        assert_eq!(grown.root(), one_by_one.root(), "n={n} + 1");
+    }
+}

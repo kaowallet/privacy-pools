@@ -17,8 +17,9 @@
 //! | `PoolVault.ragequit` | the note's owner | 0 |
 //! | `Keystore.*` | the account (`setAuthPolicyWithSig`: a relayer, where deployed) | 0 |
 //!
-//! The Sepolia v9 verifiers still use the 1.0.0 dev keys, not the ceremony
-//! keys this crate proves with: preflight a submission with `eth_call`.
+//! The Sepolia v9 verifiers use pre-ceremony keys, not the ceremony keys this
+//! crate proves with: gate submissions with `flow::gates`
+//! (`Syncer::check_verifier`).
 
 // `sol!` generates one argument per Solidity parameter (registerAndRelay has 8).
 #![allow(clippy::too_many_arguments)]
@@ -118,6 +119,7 @@ sol! {
         function ragequitVerifier() external view returns (address);
         function verifiers(bytes32 _key) external view returns (Verifier);
         function paused() external view returns (bool);
+        function maxStateTreeSize() external view returns (uint256);
 
         event LeavesInserted(uint256[] _newLeaves, uint256 _root, uint256 _startIndex);
         event Note(bytes32 indexed hint, bytes data);
@@ -145,6 +147,7 @@ sol! {
         function currentRoot() external view returns (uint256);
         function previousRoots(uint256 _root) external view returns (uint256);
         function keystoreRootLiveness() external view returns (uint256);
+        function maxKeystoreTreeSize() external view returns (uint256);
         function isKnownRoot(uint256 _root) external view returns (bool);
         function nullifyingKeys(address _account) external view returns (uint256);
         function viewingKeys(address _account) external view returns (bytes32);
@@ -166,6 +169,8 @@ sol! {
 
         event ASPRootUpdated(uint256 indexed _root, bytes _ipfsCID);
         event LabelRegistered(bytes _ciphertext);
+
+        error ASPRegistry_EmptyAssociationSet();
     }
 
     #[sol(rpc)]

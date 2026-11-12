@@ -1,0 +1,228 @@
+{
+ "source": "spec4/vectors/ragequit-notes.json (transitionMatrix, lineageAggregates, spentAtBlock), from spec4/scripts/ragequit_vectors.ts (real @0xbow/privacy-pools-v2-sdk@1.0.2 NoteManager)",
+ "sdk": "@0xbow/privacy-pools-v2-sdk@1.0.2",
+ "transitionMatrix": {
+  "INACTIVE": {
+   "INACTIVE": "ok",
+   "PENDING": "ok",
+   "ACTIVE": "InvalidStatusTransitionError",
+   "SPENT": "InvalidStatusTransitionError",
+   "EXIT_PENDING": "ok",
+   "EXITED": "ok",
+   "REJECTED": "InvalidStatusTransitionError"
+  },
+  "PENDING": {
+   "INACTIVE": "InvalidStatusTransitionError",
+   "PENDING": "ok",
+   "ACTIVE": "ok",
+   "SPENT": "InvalidStatusTransitionError",
+   "EXIT_PENDING": "ok",
+   "EXITED": "ok",
+   "REJECTED": "ok"
+  },
+  "ACTIVE": {
+   "INACTIVE": "InvalidStatusTransitionError",
+   "PENDING": "InvalidStatusTransitionError",
+   "ACTIVE": "ok",
+   "SPENT": "ok",
+   "EXIT_PENDING": "ok",
+   "EXITED": "ok",
+   "REJECTED": "ok"
+  },
+  "SPENT": {
+   "INACTIVE": "InvalidStatusTransitionError",
+   "PENDING": "InvalidStatusTransitionError",
+   "ACTIVE": "InvalidStatusTransitionError",
+   "SPENT": "ok",
+   "EXIT_PENDING": "InvalidStatusTransitionError",
+   "EXITED": "InvalidStatusTransitionError",
+   "REJECTED": "InvalidStatusTransitionError"
+  },
+  "EXIT_PENDING": {
+   "INACTIVE": "InvalidStatusTransitionError",
+   "PENDING": "InvalidStatusTransitionError",
+   "ACTIVE": "ok",
+   "SPENT": "ok",
+   "EXIT_PENDING": "ok",
+   "EXITED": "ok",
+   "REJECTED": "InvalidStatusTransitionError"
+  },
+  "EXITED": {
+   "INACTIVE": "InvalidStatusTransitionError",
+   "PENDING": "InvalidStatusTransitionError",
+   "ACTIVE": "InvalidStatusTransitionError",
+   "SPENT": "InvalidStatusTransitionError",
+   "EXIT_PENDING": "InvalidStatusTransitionError",
+   "EXITED": "ok",
+   "REJECTED": "InvalidStatusTransitionError"
+  },
+  "REJECTED": {
+   "INACTIVE": "InvalidStatusTransitionError",
+   "PENDING": "InvalidStatusTransitionError",
+   "ACTIVE": "ok",
+   "SPENT": "ok",
+   "EXIT_PENDING": "ok",
+   "EXITED": "ok",
+   "REJECTED": "ok"
+  }
+ },
+ "lineageAggregates": {
+  "values": [
+   [
+    "ACTIVE",
+    100
+   ],
+   [
+    "PENDING",
+    7
+   ],
+   [
+    "SPENT",
+    11
+   ],
+   [
+    "EXIT_PENDING",
+    13
+   ],
+   [
+    "EXITED",
+    17
+   ],
+   [
+    "REJECTED",
+    19
+   ],
+   [
+    "ACTIVE",
+    23
+   ]
+  ],
+  "totalValue": "0x7b",
+  "activeCount": 2,
+  "noteCount": 7,
+  "depositSecretOnLineage": "0x2"
+ },
+ "spentAtBlock": [
+  {
+   "case": "exit then settle",
+   "start": "ACTIVE",
+   "syncCursor": "0x0",
+   "trace": [
+    {
+     "to": "EXIT_PENDING",
+     "currentBlock": "0x100",
+     "status": "EXIT_PENDING",
+     "spentAtBlock": "0x100"
+    },
+    {
+     "to": "EXITED",
+     "currentBlock": "0x105",
+     "status": "EXITED",
+     "spentAtBlock": "0x105"
+    }
+   ]
+  },
+  {
+   "case": "exit then reorg-restore",
+   "start": "ACTIVE",
+   "syncCursor": "0x0",
+   "trace": [
+    {
+     "to": "EXIT_PENDING",
+     "currentBlock": "0x100",
+     "status": "EXIT_PENDING",
+     "spentAtBlock": "0x100"
+    },
+    {
+     "to": "ACTIVE",
+     "currentBlock": null,
+     "status": "ACTIVE",
+     "spentAtBlock": null
+    }
+   ]
+  },
+  {
+   "case": "exit-pending without block uses sync cursor",
+   "start": "REJECTED",
+   "syncCursor": "0x77",
+   "trace": [
+    {
+     "to": "EXIT_PENDING",
+     "currentBlock": null,
+     "status": "EXIT_PENDING",
+     "spentAtBlock": "0x0000000000000000000000000000000000000000000000000000000000000077"
+    }
+   ]
+  },
+  {
+   "case": "re-enter EXIT_PENDING overwrites",
+   "start": "ACTIVE",
+   "syncCursor": "0x0",
+   "trace": [
+    {
+     "to": "EXIT_PENDING",
+     "currentBlock": "0x100",
+     "status": "EXIT_PENDING",
+     "spentAtBlock": "0x100"
+    },
+    {
+     "to": "EXIT_PENDING",
+     "currentBlock": "0x200",
+     "status": "EXIT_PENDING",
+     "spentAtBlock": "0x200"
+    }
+   ]
+  },
+  {
+   "case": "spent keeps first block",
+   "start": "ACTIVE",
+   "syncCursor": "0x0",
+   "trace": [
+    {
+     "to": "SPENT",
+     "currentBlock": "0x100",
+     "status": "SPENT",
+     "spentAtBlock": "0x100"
+    },
+    {
+     "to": "SPENT",
+     "currentBlock": "0x200",
+     "status": "SPENT",
+     "spentAtBlock": "0x100"
+    }
+   ]
+  },
+  {
+   "case": "exit-pending then spent (exit dropped, note transacted)",
+   "start": "ACTIVE",
+   "syncCursor": "0x0",
+   "trace": [
+    {
+     "to": "EXIT_PENDING",
+     "currentBlock": "0x100",
+     "status": "EXIT_PENDING",
+     "spentAtBlock": "0x100"
+    },
+    {
+     "to": "SPENT",
+     "currentBlock": "0x300",
+     "status": "SPENT",
+     "spentAtBlock": "0x300"
+    }
+   ]
+  },
+  {
+   "case": "exited without block uses sync cursor",
+   "start": "PENDING",
+   "syncCursor": "0x99",
+   "trace": [
+    {
+     "to": "EXITED",
+     "currentBlock": null,
+     "status": "EXITED",
+     "spentAtBlock": "0x0000000000000000000000000000000000000000000000000000000000000099"
+    }
+   ]
+  }
+ ]
+}

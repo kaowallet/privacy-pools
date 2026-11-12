@@ -1,0 +1,141 @@
+{
+  "source": "Hand-derived from the privacy-pools relayer v1.0.2 source (monorepo packages/relayer/relayer/src), not captured from a live relayer. A relay simulation or gas-estimation revert reaches failWrite (chain.service/evm.chain.service.ts:606-625), which throws BadRequestException(`${action} failed: ${clientSafeErrorMessage(error)}.`) with action \"Relay\" (:941, /withdrawal) or \"PoolVault transact\" (:824, /transfer); clientSafeErrorMessage's fixed template (errors/redact.ts viemTemplate) is `The contract function \"${functionName}\" reverted` + ` (${errorName})` (decoded against chain.service/contract_errors.ts) + `: ${label}` when the node's detail classifies (e.g. \"execution reverted\") + \".\". Nest 11 serialises an HttpException built from a string as {message, error, statusCode}; filters/redacting-http-exception.filter.ts forwards it with every string passed through redactText (identity for these texts), and zod failures as {statusCode, error: \"Validation Error\", message: {path: reason}} (filters/zod-validation.filter.ts). Other messages are quoted from the throw sites cited per case. `expect` is the FlowError variant relay_rejection must return; `contains` (optional) is a substring its message must carry.",
+  "cases": [
+    {
+      "name": "withdrawal: stale ASP root at simulation (X13)",
+      "cite": "evm.chain.service.ts:931-941 (simulateContract relay), :625; redact.ts viemTemplate",
+      "status": 400,
+      "body": {"message": "Relay failed: The contract function \"relay\" reverted (PoolVault_InvalidASPRoot).", "error": "Bad Request", "statusCode": 400},
+      "expect": "AspRootStale"
+    },
+    {
+      "name": "withdrawal: stale ASP root, node detail classified",
+      "cite": "redact.ts viemTemplate (label from classifyDetail(exec.details))",
+      "status": 400,
+      "body": {"message": "Relay failed: The contract function \"relay\" reverted (PoolVault_InvalidASPRoot): execution reverted.", "error": "Bad Request", "statusCode": 400},
+      "expect": "AspRootStale"
+    },
+    {
+      "name": "transfer: stale ASP root at simulation (X13)",
+      "cite": "evm.chain.service.ts:809-824 (simulateContract transact), :625",
+      "status": 400,
+      "body": {"message": "PoolVault transact failed: The contract function \"transact\" reverted (PoolVault_InvalidASPRoot).", "error": "Bad Request", "statusCode": 400},
+      "expect": "AspRootStale"
+    },
+    {
+      "name": "withdrawal: state root left the history",
+      "cite": "contract_errors.ts PoolVault_UnknownStateRoot; evm.chain.service.ts:941",
+      "status": 400,
+      "body": {"message": "Relay failed: The contract function \"relay\" reverted (PoolVault_UnknownStateRoot).", "error": "Bad Request", "statusCode": 400},
+      "expect": "StateRootStale"
+    },
+    {
+      "name": "transfer: keystore root no longer accepted",
+      "cite": "contract_errors.ts PoolVault_UnknownKeystoreRoot; evm.chain.service.ts:824",
+      "status": 400,
+      "body": {"message": "PoolVault transact failed: The contract function \"transact\" reverted (PoolVault_UnknownKeystoreRoot).", "error": "Bad Request", "statusCode": 400},
+      "expect": "KeystoreRootStale"
+    },
+    {
+      "name": "transfer: pool paused",
+      "cite": "PoolVault.sol:141 whenNotPaused; contract_errors.ts EnforcedPause",
+      "status": 400,
+      "body": {"message": "PoolVault transact failed: The contract function \"transact\" reverted (EnforcedPause).", "error": "Bad Request", "statusCode": 400},
+      "expect": "Paused"
+    },
+    {
+      "name": "withdrawal: nullifier already spent",
+      "cite": "contract_errors.ts PoolVault_NullifierAlreadySpent",
+      "status": 400,
+      "body": {"message": "Relay failed: The contract function \"relay\" reverted (PoolVault_NullifierAlreadySpent).", "error": "Bad Request", "statusCode": 400},
+      "expect": "Invalid",
+      "contains": "reconcile"
+    },
+    {
+      "name": "resend of a landed transfer (X14: commitments checked first)",
+      "cite": "PoolVault.sol:164-168; contract_errors.ts PoolVault_CommitmentAlreadyUsed",
+      "status": 400,
+      "body": {"message": "PoolVault transact failed: The contract function \"transact\" reverted (PoolVault_CommitmentAlreadyUsed).", "error": "Bad Request", "statusCode": 400},
+      "expect": "Invalid",
+      "contains": "already landed"
+    },
+    {
+      "name": "fee commitment expired before the relay",
+      "cite": "evm.chain.service.ts:272 (withdrawal), :395 (transfer)",
+      "status": 400,
+      "body": {"message": "Fee commitment has expired", "error": "Bad Request", "statusCode": 400},
+      "expect": "QuoteRejected"
+    },
+    {
+      "name": "transfer fee commitment signature not verified",
+      "cite": "evm.relay.service.ts:680",
+      "status": 400,
+      "body": {"message": "The provided transfer fee commitment couldn't be verified", "error": "Bad Request", "statusCode": 400},
+      "expect": "QuoteRejected"
+    },
+    {
+      "name": "proof context mismatch",
+      "cite": "evm.relay.service.ts:607-615 validateProofContext",
+      "status": 400,
+      "body": {"message": "Proof context mismatch: expected 1 but proof binds 2. The relayer computes context = keccak256(abi.encode({processor, data}, noteData)) % SNARK_SCALAR_FIELD with processor=0x7430cc030d7eb8C83E76cD983996982C8C054204 (the withdrawal processor, also returned by the quote endpoint unless an alternate processorAddress was requested), data set to the fee commitment payload from your signed quote, and the 1 noteData entries from this request. Re-generate the proof binding these exact values.", "error": "Bad Request", "statusCode": 400},
+      "expect": "Invalid",
+      "contains": "Proof context mismatch"
+    },
+    {
+      "name": "nullifier already in flight",
+      "cite": "evm.chain.service.ts:791",
+      "status": 400,
+      "body": {"message": "Nullifier 0x2a is already in-flight — a transaction spending this note is pending confirmation. Wait for it to settle and retry.", "error": "Bad Request", "statusCode": 400},
+      "expect": "Invalid",
+      "contains": "in-flight"
+    },
+    {
+      "name": "estimated gas above the relayer's cap",
+      "cite": "evm.chain.service.ts:651-660 writeWithGasCap",
+      "status": 400,
+      "body": {"message": "Relay rejected: estimated gas 9000000 exceeds the relayer's cap of 1500000 (500000 priced × 3). A recipient or callback that consumes gas on receive cannot be relayed.", "error": "Bad Request", "statusCode": 400},
+      "expect": "Invalid",
+      "contains": "HTTP 400"
+    },
+    {
+      "name": "revert without a decodable name",
+      "cite": "redact.ts viemTemplate (no errorName)",
+      "status": 400,
+      "body": {"message": "Relay failed: The contract function \"relay\" reverted: execution reverted.", "error": "Bad Request", "statusCode": 400},
+      "expect": "Invalid",
+      "contains": "execution reverted"
+    },
+    {
+      "name": "zod validation failure",
+      "cite": "filters/zod-validation.filter.ts:31-35",
+      "status": 400,
+      "body": {"statusCode": 400, "error": "Validation Error", "message": {"signedFeeCommitment.expiration": "Expected number, received string"}},
+      "expect": "Invalid",
+      "contains": "signedFeeCommitment.expiration: Expected number"
+    },
+    {
+      "name": "relayer wallet out of funds",
+      "cite": "evm.chain.service.ts:606-619 failWrite (ServiceUnavailableException)",
+      "status": 503,
+      "body": {"message": "Relayer temporarily unavailable on chain 11155111: the relayer's wallet cannot cover gas for Relay. This is a relayer-side fault, not a problem with your request — retry after the relayer wallet is topped up.", "error": "Service Unavailable", "statusCode": 503},
+      "expect": "Invalid",
+      "contains": "HTTP 503"
+    },
+    {
+      "name": "unhandled exception",
+      "cite": "filters/redacting-http-exception.filter.ts:76-77",
+      "status": 500,
+      "body": {"statusCode": 500, "message": "Internal server error"},
+      "expect": "Invalid",
+      "contains": "Internal server error"
+    },
+    {
+      "name": "a proxy's HTML error page (not JSON)",
+      "cite": "none (infrastructure in front of the relayer)",
+      "status": 502,
+      "bodyText": "<html><body><h1>502 Bad Gateway</h1></body></html>",
+      "expect": "Invalid",
+      "contains": "502 Bad Gateway"
+    }
+  ]
+}

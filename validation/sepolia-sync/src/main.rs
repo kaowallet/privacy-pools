@@ -1699,6 +1699,7 @@ fn kind(e: &Event) -> &'static str {
         Event::KeystoreLeafInserted { .. } => "KeystoreLeafInserted",
         Event::KeystoreLeafUpdated { .. } => "KeystoreLeafUpdated",
         Event::AuthPolicy { .. } => "AuthPolicy",
+        Event::KeystoreRootSuperseded { .. } => "KeystoreRootSuperseded",
         Event::ViewingKeySet { .. } => "ViewingKeySet",
         Event::AspRootUpdated { .. } => "AspRootUpdated",
     }

@@ -7,6 +7,7 @@ members = ["xtask", "crates/privacy-pools"]
 exclude = [
     "crates/privacy-pools/fuzz",
     "validation/anvil-lifecycle",
+    "validation/anvil-lifecycle-v2",
     "validation/sepolia-sync",
     "validation/witness-bench",
 ]

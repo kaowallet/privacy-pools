@@ -16,6 +16,11 @@
 //!
 //! `P` is circomlib Poseidon; addresses and token ids enter as their uint160
 //! value ([`Address::to_field`]). Native ETH is [`NATIVE_ASSET`].
+//!
+//! `Debug` of [`Note`] and [`OutputNote`] is safe to log: it never prints a
+//! note secret, and shows a label only as its first 4 bytes.
+
+use std::fmt;
 
 use crate::context::Address;
 use crate::error::Result;
@@ -147,9 +152,31 @@ pub fn asp_leaf(label: Field) -> Result<Field> {
     poseidon(&[label])
 }
 
+/// A short tag of a label for logs, `Debug` and error text: `0x`, its first
+/// 4 big-endian bytes and `…`. It names the label to whoever holds it without
+/// printing it: a full label points at its deposit lineage (`P(label)` is a
+/// public ASP leaf).
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) struct LabelPrefix(pub(crate) Field);
+
+impl fmt::Display for LabelPrefix {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "0x{}…", hex::encode(&self.0.to_bytes_be()[..4]))
+    }
+}
+
+impl fmt::Debug for LabelPrefix {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Display::fmt(self, f)
+    }
+}
+
 /// A v2 note: `value` of `token` owned by `owner`, spendable with the owner's
 /// keystore keys and `secret`, carrying the lineage `label` of its deposit.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+///
+/// `Debug` prints the owner, token, value, commitment and a label prefix,
+/// never `secret` (with the owner's keys, it spends the note).
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub struct Note {
     pub owner: Address,
     pub secret: Field,
@@ -214,9 +241,26 @@ impl Note {
     }
 }
 
+impl fmt::Debug for Note {
+    /// The public parts only: the secret never reaches logs, and the label
+    /// shows as its first 4 bytes.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let mut s = f.debug_struct("Note");
+        s.field("owner", &self.owner.to_checksum())
+            .field("token", &self.token.to_checksum())
+            .field("value", &self.value)
+            .field("label", &LabelPrefix(self.label));
+        if let Ok(commitment) = self.commitment() {
+            s.field("commitment", &commitment);
+        }
+        s.finish_non_exhaustive()
+    }
+}
+
 /// A transact output note, as the circuit sees it. A recipient's note is
-/// known to the sender only by its `noteAddressHash`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// known to the sender only by its `noteAddressHash`. `Debug` shows the
+/// label as its first 4 bytes.
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub struct OutputNote {
     pub note_address_hash: Field,
     pub value: u128,
@@ -231,5 +275,16 @@ impl OutputNote {
             precommitment(self.note_address_hash, token, self.value)?,
             self.label,
         )
+    }
+}
+
+impl fmt::Debug for OutputNote {
+    /// The label shows as its first 4 bytes (it points at the lineage).
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("OutputNote")
+            .field("note_address_hash", &self.note_address_hash)
+            .field("value", &self.value)
+            .field("label", &LabelPrefix(self.label))
+            .finish()
     }
 }

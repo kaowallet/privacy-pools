@@ -632,3 +632,37 @@ fn association_set_accepts_only_the_onchain_root() {
         Err(Error::Input(_))
     ));
 }
+
+/// A keystore event whose root doesn't check out is rejected without
+/// changing the tree, so the next honest event still applies.
+#[test]
+fn rejected_keystore_events_leave_the_tree_unchanged() {
+    use privacy_pools::v2::KeystoreTree;
+    use privacy_pools::LeanImt;
+    let leaves: Vec<Field> = (1..=3u64).map(Field::from).collect();
+    let mut t = KeystoreTree::new();
+    let mut shadow = LeanImt::new();
+    for (i, &l) in leaves.iter().enumerate() {
+        shadow.insert(l).unwrap();
+        t.apply_leaf_inserted(l, shadow.root().unwrap(), i as u64)
+            .unwrap();
+    }
+    let before = (t.size(), t.root());
+    // Wrong root for an insert, then for an update.
+    assert!(t
+        .apply_leaf_inserted(Field::from(9u64), Field::from(1u64), 3)
+        .is_err());
+    assert_eq!((t.size(), t.root()), before);
+    assert!(t
+        .apply_leaf_updated(Field::from(9u64), Field::from(1u64), 1)
+        .is_err());
+    assert_eq!((t.size(), t.root()), before);
+    // The honest events still apply.
+    shadow.update(1, Field::from(9u64)).unwrap();
+    t.apply_leaf_updated(Field::from(9u64), shadow.root().unwrap(), 1)
+        .unwrap();
+    shadow.insert(Field::from(4u64)).unwrap();
+    t.apply_leaf_inserted(Field::from(4u64), shadow.root().unwrap(), 3)
+        .unwrap();
+    assert_eq!(t.root(), shadow.root());
+}

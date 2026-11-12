@@ -27,6 +27,7 @@ crates/privacy-pools/
     v2/                        ── Privacy Pools v2: note, context, eip712, inputs, CircuitStore,
                                   events, trees (+ keys, discovery: keys-v2; abi, sync: onchain;
                                   embedded artifacts: partial-bundled-v2 / download)
+      flow/                    ── v2 wallet flows (feature: wallet-v2 = onchain + keys-v2)
 ```
 
 The `vendor/` module is the only non-arkworks proving glue: `read_zkey` and
@@ -107,6 +108,11 @@ outputs, LeanIMT roots vs the `withdraw` circuit's state/ASP roots, and
 - `onchain` — alloy ABI bindings, calldata builders, and the async `Syncer`
   (pulls `alloy`, pinned to 2.0.1); with v2, `v2::abi` and `v2::Syncer`.
 - `wallet` — the full wallet SDK = `account` + `onchain`.
+- `wallet-v2` — the v2 wallet flows, `v2::flow` = `onchain` + `keys-v2`:
+  registration, deposit, withdraw / transfer (direct or relayed), ragequit,
+  note status, relayer and ASP checks (see [Flows](#flows-wallet-v2)). It
+  embeds no artifacts: add `partial-bundled-v2` for the graphs and the three
+  bundled zkeys, or `download` (which implies it) to also fetch the other 24.
 
 **Bundle size:** with `bundled` on, the embedded artifacts add **~18.7 MB** to
 your binary — almost all of it `withdraw.zkey` (17 MB, the withdraw proving key);
@@ -279,8 +285,8 @@ The rest of the v2 surface, all byte-compatible with
 - **Contracts** (`onchain`): `v2::abi` binds `PoolVault`, `Entrypoint`,
   `Keystore`, `ASPRegistry` and `PrivacyPoolRelay`, with calldata builders for
   deposit, transact, relay, ragequit and the keystore calls. Sepolia v9
-  predates `Keystore.setAuthPolicyWithSig`, and its verifiers still use the
-  1.0.0 dev keys, not the ceremony keys this crate proves with.
+  predates `Keystore.setAuthPolicyWithSig`, and its verifiers use
+  pre-ceremony keys, not the ceremony keys this crate proves with.
 - **Sync** (`onchain`): `v2::Syncer::scan` reads every v2 event into
   `ChainLogs`; `state_tree()` / `keystore_tree()` rebuild both LeanIMTs
   checking every event root; `verify_trees` anchors the final roots on-chain;
@@ -291,6 +297,94 @@ The rest of the v2 surface, all byte-compatible with
 - **Discovery** (`keys-v2`): `seal` / `open` the note ciphertexts (X25519 +
   XChaCha20-Poly1305 + RLP), `discover` an account's notes by trial decryption
   over the anchored activity, and `asp_ciphertext` for deposits.
+- **Flows** (`wallet-v2`): `v2::flow` puts all of the above together into
+  wallet operations; see the next section.
+
+### Flows (`wallet-v2`)
+
+`v2::flow` is what the Kao wallet runs on top of the v2 building blocks:
+registration, deposit, withdraw and transfer (self-submitted or relayed) and
+ragequit, plus the note bookkeeping between them. Like the v1 wallet SDK, it
+does no network I/O of its own. Every flow function is pure and synchronous:
+it takes randomness (OS-RNG bytes) and the time as arguments and returns
+`TxRequest`s or relayer request bodies. The only async code is a handful of
+`Syncer` methods, which read the chain through the wallet's provider (use the
+verifying, helios-backed one). ASP data, relayer quotes, zkey downloads,
+signing and broadcasting stay with the wallet, each on a user action.
+
+| module | what it does |
+|---|---|
+| `account` | Keystore registration (`setAuthPolicy`, then `setViewingKey` after its receipt), registration status from the verified keystore tree, revocable-key rotation, the viewing key |
+| `asp` | Association-set leaves: strict parsing, rebuilt and compared with the on-chain `latestASPRoot`, label membership and proofs; the IPFS CID path |
+| `notes` | Per-note `NoteRecord`s: status (the SDK's strings), spendability, balances, reorg rewind |
+| `transact` | Withdraw and transfer: input selection, the SDK's `N x M` output plan, note ciphertexts, routing, the witness, and the receipt check |
+| `deposit` | Native and ERC-20 deposits: vetting fee on top, approvals, a cost refresh right before signing, the receipt match |
+| `ragequit` | Public exit of a note to its owner (works while the pool is paused) |
+| `relayer` | Relayer onboarding, wire types, quote validation, relay bodies and the `Relayed` receipt check |
+| `gates` | Checks before proving or sending (pause, verifier keys, installed zkeys, root freshness, moved contracts) and revert decoding |
+| `journal` | Pending operations persisted before broadcast, reconciled against verified scans |
+
+What is visible on-chain or to the infrastructure matches
+`@0xbow/privacy-pools-v2-sdk@1.0.2` for the notes being spent: their order,
+the `N x M` shape, output order and values, note ciphertext sizes and hints,
+routing data, and relayer request bodies byte for byte. Which notes to spend
+is Kao's own policy (`select_inputs`; the SDK leaves that to the caller), and
+it prefers the shapes SDK users produce. Where the SDK is unsafe, Kao is
+stricter, and each item's rustdoc lists how:
+
+- **Fee caps.** Every relayed quote is checked against the user's fee ceiling.
+  For a relayed transfer the cap is a mandatory argument
+  (`validate_transfer_quote`): its fee is paid to the relayer's EOA as
+  `amountOut`, and nothing on-chain bounds it. Withdrawals are also capped by
+  the asset's `maxRelayFee`.
+- **Relay allowlist and code-hash pin.** The withdraw processor must be an
+  allowlisted `PrivacyPoolRelay` (`relayer_info`, which every quote and body
+  check requires). At onboarding the wallet also calls `check_relay_contract`,
+  a separate chain read, to confirm its `POOL()` / `ENTRYPOINT()` are the
+  deployment's and its runtime code hash is pinned (`SEPOLIA_RELAYS` /
+  `SEPOLIA_RELAY_CODE_HASHES`). The SDK binds whatever processor it is
+  configured with.
+- **Reproducible signature before registration.** Registration is write-once
+  per address, and the keys come from the SecretDerivation signature.
+  `check_signature_reproducible` requires two byte-identical signatures that
+  recover to the account, so a signer that randomizes its nonce cannot
+  register keys it could never derive again.
+- **Typed refusals.** Whatever could only revert or leak is refused before a
+  proof or a transaction exists, as a `FlowError` that names the remedy
+  (`NeedsConsolidation`, `LabelNotApproved`, `StaleKeyIndex`,
+  `AspRootStale`, `ZkeyMissing`, `VerifierKeyMismatch`, …). Reverts that
+  happen anyway decode to the same remedies (`gates::decode_revert`,
+  `Revert::flow_error`).
+- **Status from verified facts.** Registration is judged from the verified
+  keystore tree, plus a verified `nullifyingKeys(owner)` read to settle
+  "unregistered" before registering. The SDK takes `nullifyingKeys(owner) != 0`
+  alone, so it
+  reports another key family's registration as "registered". Note status and
+  spendability are computed from the anchored state activity, the
+  root-verified association set and finality. Receipts, relayer answers and
+  revert data tell the journal *when* to reconcile, never *what* happened.
+
+**Sepolia v9 refuses every proof-bearing flow.** None of its 27 verifiers
+embeds the ceremony keys this crate proves with (they use pre-ceremony keys).
+`Syncer::verifier_accepts_bundled_keys` (in `v2::flow::gates`) is `false` for
+every circuit there, so the `Syncer::check_verifier` gate refuses each
+deposit, transact and ragequit with `FlowError::VerifierKeyMismatch` before a
+proof is built. The proof-bearing flows run only on a ceremony-key deployment,
+such as the local anvil harness in `validation/anvil-lifecycle-v2`.
+
+Only deposit, ragequit and transact_1x1 are bundled. A withdrawal from a
+single note fits transact_1x1, but every transfer creates a change note and a
+recipient note, so it needs at least transact_1x2, which is not bundled.
+Merges and spends of several notes need downloaded zkeys too.
+`gates::require_zkey` refuses a missing shape with `FlowError::ZkeyMissing`.
+Download the zkeys well ahead of use, all at once (see the privacy note above).
+
+Not covered yet: batch withdrawals (`relayBatch`), relayed registration with a
+spend (`registerAndRelay`), stealth withdrawals (`relayAndAnnounce`), creating
+and receiving payment requests, and import / export of the SDK's account
+files. Paying a payment request works once the wallet has taken its slot
+hashes, public key and tag from the request (`RecipientSlots::Positional` +
+`Delivery::PaymentRequest`); there is no parser for the shared request yet.
 
 ## Validation
 
@@ -307,6 +401,13 @@ reference implementations:
   real wallet signatures, both EIP-712 digests, all note/leaf hashes, contexts,
   and the full deposit / ragequit / transact witness JSON for every NxM shape
   (0 mismatches over ~155k ops; `just differential-v2`).
+- **`validation/differential-v2/flow-vectors/`** — generators that run the
+  real v2 SDK's flow code (registration, deposit, ragequit, the transact
+  planner and sealed note data, relayer wire and quote guards, ASP parsing,
+  note statuses) with pinned randomness and fake I/O, writing the vectors the
+  `tests/v2_flow_*.rs` suites check `v2::flow` against
+  (`tests/fixtures/v2/flow/`). One more, `gates_rpc_probes.ts`, records
+  read-only Sepolia v9 calls and reverts for the gates and journal tests.
 - **`validation/sepolia-sync/`** — read-only run of the v2 sync stack against
   the live Sepolia v9 deployment: full and incremental scans, both trees
   rebuilt and anchored on-chain, every pool operation anchored to its leaves,
@@ -320,6 +421,16 @@ reference implementations:
   deposit → async `Syncer` recovery → on-chain root verification → relayed
   withdrawal (`Entrypoint.relay`) → ragequit (`Pool.ragequit`), all accepted by
   the real contracts (`just lifecycle`).
+- **`validation/anvil-lifecycle-v2/`** — the v2 stack (monorepo v1.0.2) on a
+  local anvil, with the 27 verifiers rendered from this crate's ceremony vkeys:
+  the only place its v2 proofs are accepted on-chain today. Tier 0 calls the
+  bare verifiers with crate proofs, valid and tampered (`just tier0-v2`).
+  Tier 1 deploys the whole suite and runs a lifecycle built from the v2
+  building blocks, then the `v2::flow` scenarios through the public flow API
+  only: registration, ETH and ERC-20 deposits, ASP statuses, gates, direct and
+  relayed withdrawals, relayed and self-submitted transfers, rotation,
+  ragequit while paused, journal reconciliation, reorg recovery, consolidation
+  (`just lifecycle-v2`; offline harness tests: `just test-lifecycle-v2`).
 
 See [validation/README.md](validation/README.md).
 

@@ -87,7 +87,7 @@ impl ArtifactSource {
 /// Typical wallet flow: before a transaction, check
 /// [`missing`](Self::missing) for the circuit(s) it needs; if non-empty, ask
 /// the user to download `sum(bytes)` (with the `download` feature,
-/// [`download`](Self::download)), then call [`prover`](Self::prover).
+/// `CircuitStore::download`), then call [`prover`](Self::prover).
 ///
 /// **Privacy:** the transact shape a transaction uses is public on-chain, so
 /// fetching a single `transact_NxM` right before using it lets the server (or

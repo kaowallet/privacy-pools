@@ -14,6 +14,7 @@
 //! on-chain (same count, order and bytes), or the proof is rejected.
 
 use crate::context::{address_word, encode_bytes, keccak256, padded_len, word, Address};
+use crate::error::{Error, Result};
 use crate::field::Field;
 
 /// An encrypted note announcement emitted with a deposit or transact output.
@@ -90,6 +91,64 @@ pub fn payout_routing_data(
     buf.extend_from_slice(&u128_word(fee_amount));
     buf.extend_from_slice(&u128_word(native_gas));
     buf
+}
+
+/// The relay's payout instructions, decoded from `TransactParams.data`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PayoutRouting {
+    /// Receives `amountOut − feeAmount`.
+    pub recipient: Address,
+    /// Receives `feeAmount`.
+    pub fee_recipient: Address,
+    pub fee_amount: u128,
+    /// Wei the relay forwards to `recipient` (`msg.value` of the relay call).
+    pub native_gas: u128,
+}
+
+impl PayoutRouting {
+    /// The ABI encoding ([`payout_routing_data`]).
+    pub fn encode(&self) -> Vec<u8> {
+        payout_routing_data(
+            self.recipient,
+            self.fee_recipient,
+            self.fee_amount,
+            self.native_gas,
+        )
+    }
+
+    /// Decode exactly one canonical encoding: 128 bytes, address words
+    /// zero-padded, amounts below 2^128 (an `amountOut` is below 2^128, so a
+    /// larger fee could never be paid). Stricter than the SDK's viem decode,
+    /// which tolerates dirty padding.
+    pub fn decode_strict(data: &[u8]) -> Result<Self> {
+        if data.len() != 128 {
+            return Err(Error::Input(format!(
+                "payout routing must be 128 bytes, got {}",
+                data.len()
+            )));
+        }
+        let w = |i: usize| -> &[u8] { &data[32 * i..32 * (i + 1)] };
+        let address = |word: &[u8], what: &str| -> Result<Address> {
+            if word[..12] != [0u8; 12] {
+                return Err(Error::Input(format!(
+                    "payout routing {what} is not an address"
+                )));
+            }
+            Ok(Address(word[12..].try_into().expect("20")))
+        };
+        let amount = |word: &[u8], what: &str| -> Result<u128> {
+            if word[..16] != [0u8; 16] {
+                return Err(Error::Input(format!("payout routing {what} exceeds 2^128")));
+            }
+            Ok(u128::from_be_bytes(word[16..].try_into().expect("16")))
+        };
+        Ok(PayoutRouting {
+            recipient: address(w(0), "recipient")?,
+            fee_recipient: address(w(1), "fee recipient")?,
+            fee_amount: amount(w(2), "fee amount")?,
+            native_gas: amount(w(3), "native gas")?,
+        })
+    }
 }
 
 /// `hint | 0x40 | len | data (right-padded)` — one `NoteData` tuple.

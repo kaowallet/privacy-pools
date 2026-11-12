@@ -51,8 +51,8 @@ pub fn meta(raw: &Value) -> Result<LogMeta> {
 }
 
 /// The event the syncer must decode this log to (`None` for events it does
-/// not track: RootSuperseded, Entrypoint.Deposited, LabelRegistered, Relayed,
-/// RelayedBatch, VerifierConfigured).
+/// not track: Entrypoint.Deposited, LabelRegistered, Relayed, RelayedBatch,
+/// VerifierConfigured).
 pub fn expected_event(name: &str, d: &Value) -> Result<Option<Event>> {
     Ok(Some(match name {
         "LeavesInserted" => Event::LeavesInserted {
@@ -96,9 +96,20 @@ pub fn expected_event(name: &str, d: &Value) -> Result<Option<Event>> {
             root: field(d, "root")?,
             index: number(d, "leafIndex")? as u64,
         },
-        "AuthPolicySet" | "AuthPolicyUpdated" => Event::AuthPolicy {
+        "AuthPolicySet" => Event::AuthPolicy {
             account: address(d, "account")?,
             auth_digest: field(d, "authDigest")?,
+            nullifying_key_hash: Some(field(d, "nullifyingKeyHash")?),
+        },
+        "AuthPolicyUpdated" => Event::AuthPolicy {
+            account: address(d, "account")?,
+            auth_digest: field(d, "authDigest")?,
+            nullifying_key_hash: None,
+        },
+        "RootSuperseded" => Event::KeystoreRootSuperseded {
+            old_root: field(d, "oldRoot")?,
+            new_root: field(d, "newRoot")?,
+            valid_until: number(d, "oldRootValidUntil")? as u64,
         },
         "ViewingKeySet" => Event::ViewingKeySet {
             account: address(d, "account")?,

@@ -11,11 +11,18 @@
 //! Merkle proofs feed zk-kit's `BinaryMerkleRoot`: the LeanIMT path-compressed
 //! `index`, `depth = siblings.len()`, siblings zero-padded to the circuit's
 //! maximum depth.
+//!
+//! The inputs hold spend secrets (note and deposit secrets, the private
+//! nullifying and revocable keys): keep them in memory only for proving.
+//! Their `Debug` prints public values only (commitments, nullifiers, roots,
+//! leaf positions, a label prefix), so logging one never leaks them.
+
+use std::fmt;
 
 use num_bigint::BigUint;
 use serde_json::{json, Value};
 
-use super::note::{self, Note, OutputNote};
+use super::note::{self, LabelPrefix, Note, OutputNote};
 use super::{Circuit, ASP_MAX_DEPTH, KEYSTORE_MAX_DEPTH, MAX_TRANSACT_NOTES, STATE_MAX_DEPTH};
 use crate::context::Address;
 use crate::error::{Error, Result};
@@ -67,8 +74,9 @@ pub fn binary_merkle_root(leaf: Field, index: u64, siblings: &[Field]) -> Result
 // --- deposit -------------------------------------------------------------------
 
 /// Inputs to the `deposit` circuit: proves the commitment of a new note
-/// without revealing its owner or label.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// without revealing its owner or label. `Debug` never prints
+/// `deposit_secret`.
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub struct DepositInputs {
     pub token: Address,
     pub value: u128,
@@ -111,6 +119,27 @@ impl DepositInputs {
     }
 }
 
+impl fmt::Debug for DepositInputs {
+    /// Public values only: the deposit secret (which fixes the label) never
+    /// reaches logs, and the label shows as its first 4 bytes.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let mut s = f.debug_struct("DepositInputs");
+        s.field("token", &self.token.to_checksum())
+            .field("value", &self.value)
+            .field("context", &self.context)
+            .field("note_address_hash", &self.note_address_hash);
+        if let Ok(pre) = self.precommitment() {
+            if let Ok(label) = note::deposit_label(pre, self.deposit_secret) {
+                s.field("label", &LabelPrefix(label));
+                if let Ok(commitment) = note::commitment(pre, label) {
+                    s.field("commitment", &commitment);
+                }
+            }
+        }
+        s.finish_non_exhaustive()
+    }
+}
+
 impl CircuitInputs for DepositInputs {
     fn circuit(&self) -> Circuit {
         Circuit::Deposit
@@ -144,8 +173,9 @@ impl CircuitInputs for DepositInputs {
 // --- ragequit ------------------------------------------------------------------
 
 /// Inputs to the `ragequit` circuit: exits a whole note to its owner without
-/// ASP approval, authorized by the owner's keystore leaf.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// ASP approval, authorized by the owner's keystore leaf. `Debug` never
+/// prints the note secret or the private keys.
+#[derive(Clone, PartialEq, Eq)]
 pub struct RagequitInputs {
     pub keystore_root: Field,
     pub owner: Address,
@@ -190,6 +220,29 @@ impl RagequitInputs {
         let nah = note::note_address_hash(self.owner, self.note_secret)?;
         let pre = note::precommitment_with_metadata(nah, self.token, self.value, self.metadata)?;
         note::commitment(pre, self.label)
+    }
+}
+
+impl fmt::Debug for RagequitInputs {
+    /// The proof's public values and the keystore position only: the note
+    /// secret and the private nullifying and revocable keys never reach logs,
+    /// and the label shows as its first 4 bytes.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let mut s = f.debug_struct("RagequitInputs");
+        s.field("owner", &self.owner.to_checksum())
+            .field("token", &self.token.to_checksum())
+            .field("value", &self.value)
+            .field("label", &LabelPrefix(self.label))
+            .field("metadata", &self.metadata)
+            .field("keystore_root", &self.keystore_root)
+            .field("keystore_leaf_index", &self.keystore_proof.index);
+        if let Ok(commitment) = self.commitment() {
+            s.field("commitment", &commitment);
+            if let Ok(nullifier) = note::nullifier_hash(self.nullifying_key, commitment) {
+                s.field("nullifier", &nullifier);
+            }
+        }
+        s.finish_non_exhaustive()
     }
 }
 
@@ -244,8 +297,9 @@ impl CircuitInputs for RagequitInputs {
 
 // --- transact ------------------------------------------------------------------
 
-/// One spent note of a transact.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// One spent note of a transact. `Debug` never prints `note_secret`; the
+/// note shows as its state leaf.
+#[derive(Clone, PartialEq, Eq)]
 pub struct TransactInput {
     pub note_secret: Field,
     pub value: u128,
@@ -269,7 +323,11 @@ pub struct SpendNote {
 /// Inputs to `transact_NxM` (`N = inputs.len()`, `M = outputs.len()`, both
 /// 1..=5): spend `N` notes of one token into `M` new notes, withdrawing
 /// `amount_out` publicly (0 for a private transfer).
-#[derive(Clone, Debug, PartialEq, Eq)]
+///
+/// Holds everything needed to spend the inputs anywhere (`PoolVault` does
+/// not bind the processor to the owner): `Debug` never prints the private
+/// keys or the note secrets.
+#[derive(Clone, PartialEq, Eq)]
 pub struct TransactInputs {
     pub state_root: Field,
     pub keystore_root: Field,
@@ -424,6 +482,50 @@ impl TransactInputs {
             return Err(Error::Input("two outputs have the same commitment".into()));
         }
         Ok(())
+    }
+}
+
+impl fmt::Debug for TransactInput {
+    /// The note secret never reaches logs: the note shows as its state leaf,
+    /// and the label as its first 4 bytes.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("TransactInput")
+            .field("value", &self.value)
+            .field("label", &LabelPrefix(self.label))
+            .field("timestamp", &self.timestamp)
+            .field("state_leaf", &self.state_proof.leaf)
+            .field("state_leaf_index", &self.state_proof.index)
+            .field("asp_leaf_index", &self.asp_proof.index)
+            .finish_non_exhaustive()
+    }
+}
+
+impl fmt::Debug for TransactInputs {
+    /// The proof's public values, the owner and the redacted inputs and
+    /// outputs: the private nullifying and revocable keys and the note
+    /// secrets never reach logs.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let mut s = f.debug_struct("TransactInputs");
+        s.field("owner", &self.owner.to_checksum())
+            .field("token", &self.token.to_checksum())
+            .field("amount_out", &self.amount_out)
+            .field("token_out", &self.token_out.to_checksum())
+            .field("context", &self.context)
+            .field("state_root", &self.state_root)
+            .field("keystore_root", &self.keystore_root)
+            .field("asp_root", &self.asp_root)
+            .field("keystore_leaf_index", &self.keystore_proof.index);
+        let nullifiers = self
+            .inputs
+            .iter()
+            .map(|i| note::nullifier_hash(self.nullifying_key, self.input_commitment(i)?))
+            .collect::<Result<Vec<_>>>();
+        if let Ok(nullifiers) = nullifiers {
+            s.field("nullifiers", &nullifiers);
+        }
+        s.field("inputs", &self.inputs)
+            .field("outputs", &self.outputs)
+            .finish_non_exhaustive()
     }
 }
 

@@ -91,10 +91,19 @@ pub enum Event {
     },
     /// `Keystore.AuthPolicySet(account, nullifyingKeyHash, authDigest)` or
     /// `AuthPolicyUpdated(account, oldAuthDigest, authDigest)`: the account's
-    /// current authorizer digest.
+    /// current authorizer digest, and its nullifying-key hash when this is the
+    /// registration (`AuthPolicySet`; `None` for a rotation).
     AuthPolicy {
         account: Address,
         auth_digest: Field,
+        nullifying_key_hash: Option<Field>,
+    },
+    /// `Keystore.RootSuperseded(oldRoot, newRoot, oldRootValidUntil)`: `old_root`
+    /// stays a valid proof root until `valid_until` (unix seconds).
+    KeystoreRootSuperseded {
+        old_root: Field,
+        new_root: Field,
+        valid_until: u64,
     },
     /// `Keystore.ViewingKeySet(account, old, new)`.
     ViewingKeySet {
@@ -112,10 +121,23 @@ pub struct ChainEvent {
     pub event: Event,
 }
 
+/// Which pool operation inserted a state-tree leaf.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum InsertKind {
+    /// `Entrypoint.deposit` (a commitment).
+    Deposit,
+    /// `PoolVault.transact` (output commitments and spent nullifiers).
+    Transact,
+    /// `PoolVault.ragequit` (a nullifier: the note left the pool publicly).
+    Ragequit,
+}
+
 /// A value the state tree recorded: a commitment (deposit or transact output)
 /// or a nullifier (transact input or ragequit), matched to its leaf.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Insertion {
+    /// The operation that inserted it.
+    pub kind: InsertKind,
     /// The `Deposited` / `Transacted` / `Ragequit` log.
     pub meta: LogMeta,
     /// `block.timestamp` of the insert, bound into the leaf
@@ -256,7 +278,7 @@ impl ChainLogs {
         let mut out = StateActivity::default();
         let mut open: Option<(&ChainEvent, &[Field], u64)> = None;
         for e in &self.events {
-            let (commitments, nullifiers): (&[Field], &[Field]) = match &e.event {
+            let (kind, commitments, nullifiers): (InsertKind, &[Field], &[Field]) = match &e.event {
                 Event::LeavesInserted {
                     leaves,
                     start_index,
@@ -268,13 +290,17 @@ impl ChainLogs {
                     open = Some((e, leaves.as_slice(), *start_index));
                     continue;
                 }
-                Event::Deposited { commitment, .. } => (std::slice::from_ref(commitment), &[]),
+                Event::Deposited { commitment, .. } => {
+                    (InsertKind::Deposit, std::slice::from_ref(commitment), &[])
+                }
                 Event::Transacted {
                     commitments,
                     nullifiers,
                     ..
-                } => (commitments, nullifiers),
-                Event::Ragequit { nullifier, .. } => (&[], std::slice::from_ref(nullifier)),
+                } => (InsertKind::Transact, commitments, nullifiers),
+                Event::Ragequit { nullifier, .. } => {
+                    (InsertKind::Ragequit, &[], std::slice::from_ref(nullifier))
+                }
                 _ => continue,
             };
             let Some((inserted, leaves, start)) = open.take() else {
@@ -316,6 +342,7 @@ impl ChainLogs {
             }
             check_held(state, leaves, start)?;
             let entry = |i: usize| Insertion {
+                kind,
                 meta: e.meta,
                 timestamp: ts,
                 leaf_index: start + i as u64,
@@ -352,7 +379,36 @@ impl ChainLogs {
             Event::AuthPolicy {
                 account: a,
                 auth_digest,
+                ..
             } if *a == account => Some(*auth_digest),
+            _ => None,
+        })
+    }
+
+    /// The nullifying-key hash an account registered (`AuthPolicySet`), **as
+    /// the logs claim** — a hint for telling "registered with other keys"
+    /// apart from "not registered" when our leaf is not in the verified tree.
+    pub fn nullifying_key_hash(&self, account: Address) -> Option<Field> {
+        self.events.iter().rev().find_map(|e| match &e.event {
+            Event::AuthPolicy {
+                account: a,
+                nullifying_key_hash: Some(h),
+                ..
+            } if *a == account => Some(*h),
+            _ => None,
+        })
+    }
+
+    /// The `RootSuperseded` validity of a keystore root, **as the logs claim**
+    /// (`Keystore.previousRoots(root)` / `isKnownRoot` are the source of
+    /// truth): `Some(valid_until)` once `root` was superseded.
+    pub fn keystore_root_valid_until(&self, root: Field) -> Option<u64> {
+        self.events.iter().rev().find_map(|e| match &e.event {
+            Event::KeystoreRootSuperseded {
+                old_root,
+                valid_until,
+                ..
+            } if *old_root == root => Some(*valid_until),
             _ => None,
         })
     }

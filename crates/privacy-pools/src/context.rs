@@ -14,7 +14,7 @@ use crate::error::{Error, Result};
 use crate::field::Field;
 
 /// A 20-byte Ethereum address.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Address(pub [u8; 20]);
 
 impl Address {

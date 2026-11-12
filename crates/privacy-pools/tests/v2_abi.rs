@@ -795,9 +795,20 @@ fn expected_event(kind: &str, d: &Value) -> Option<Event> {
             root: dec(&d["root"]),
             index: num(&d["leafIndex"]),
         },
-        "AuthPolicySet" | "AuthPolicyUpdated" => Event::AuthPolicy {
+        "AuthPolicySet" => Event::AuthPolicy {
             account: addr(s(&d["account"])),
             auth_digest: dec(&d["authDigest"]),
+            nullifying_key_hash: Some(dec(&d["nullifyingKeyHash"])),
+        },
+        "AuthPolicyUpdated" => Event::AuthPolicy {
+            account: addr(s(&d["account"])),
+            auth_digest: dec(&d["authDigest"]),
+            nullifying_key_hash: None,
+        },
+        "RootSuperseded" => Event::KeystoreRootSuperseded {
+            old_root: dec(&d["oldRoot"]),
+            new_root: dec(&d["newRoot"]),
+            valid_until: num(&d["oldRootValidUntil"]),
         },
         "ViewingKeySet" => Event::ViewingKeySet {
             account: addr(s(&d["account"])),
@@ -810,7 +821,6 @@ fn expected_event(kind: &str, d: &Value) -> Option<Event> {
         "Entrypoint.Deposited"
         | "LabelRegistered"
         | "Relayed"
-        | "RootSuperseded"
         | "VerifierConfigured"
         | "Upgraded" => return None,
         other => panic!("unexpected event kind {other}"),
@@ -857,7 +867,7 @@ fn syncer_decodes_live_logs() {
             (got, want) => panic!("{case} {kind}: decoded {got:?}, expected {want:?}"),
         }
     }
-    assert_eq!(tracked, 21);
+    assert_eq!(tracked, 23);
 
     // What a wallet derives from them.
     let mut logs = ChainLogs::new();
@@ -957,4 +967,56 @@ fn syncer_decode_ignores_other_contracts_and_rejects_bad_logs() {
         syncer.decode(&no_ts).unwrap().unwrap().meta.block_timestamp,
         None
     );
+}
+
+// --- latest_asp_root under different providers --------------------------------------------
+
+/// An empty registry reverts `ASPRegistry_EmptyAssociationSet()`: `None`,
+/// whether the revert comes as `data` (geth, anvil) or only in the message
+/// (helios). Any other revert, or a transport error, is an error.
+#[test]
+fn latest_asp_root_reads_the_empty_set_revert_in_every_form() {
+    use privacy_pools::alloy::providers::RootProvider;
+    use privacy_pools::alloy::rpc::client::RpcClient;
+    use privacy_pools::alloy::transports::mock::Asserter;
+    let asserter = Asserter::new();
+    let provider = RootProvider::new(RpcClient::mocked(asserter.clone()));
+    let syncer = Syncer::new(Deployment::SEPOLIA);
+    let fail = |error: serde_json::Value| {
+        asserter.push_failure(serde_json::from_value(error).unwrap());
+    };
+    let read = || futures_lite_block_on(syncer.latest_asp_root(&provider, None));
+
+    fail(serde_json::json!({"code": 3, "message": "execution reverted", "data": "0xb89692d7"}));
+    assert_eq!(read().unwrap(), None);
+    fail(serde_json::json!({"code": 1, "message": "execution reverted: b89692d7"}));
+    assert_eq!(read().unwrap(), None);
+    // Another custom error (ASPRegistry_EmptyASPRoot) is not "empty".
+    fail(serde_json::json!({"code": 1, "message": "execution reverted: 5f3a5d0e"}));
+    assert!(read().is_err());
+    fail(serde_json::json!({"code": -32000, "message": "header not found"}));
+    assert!(read().is_err());
+    // A root.
+    asserter.push_success(&format!("0x{:064x}", 7));
+    assert_eq!(read().unwrap(), Some(Field::from(7u64)));
+}
+
+fn futures_lite_block_on<F: std::future::Future>(future: F) -> F::Output {
+    use std::sync::Arc;
+    use std::task::{Context, Poll, Wake, Waker};
+    struct Unpark(std::thread::Thread);
+    impl Wake for Unpark {
+        fn wake(self: Arc<Self>) {
+            self.0.unpark();
+        }
+    }
+    let waker = Waker::from(Arc::new(Unpark(std::thread::current())));
+    let mut cx = Context::from_waker(&waker);
+    let mut future = std::pin::pin!(future);
+    loop {
+        match future.as_mut().poll(&mut cx) {
+            Poll::Ready(v) => return v,
+            Poll::Pending => std::thread::park(),
+        }
+    }
 }

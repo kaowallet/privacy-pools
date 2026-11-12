@@ -49,6 +49,19 @@ verify-onchain:
 lifecycle:
     cd validation/anvil-lifecycle && ./lifecycle.sh
 
+# v2 lifecycle on a local anvil deploy of monorepo v1.0.2 with ceremony-key verifiers
+# (needs foundry + bun + network for the pinned Solidity deps on first run).
+lifecycle-v2:
+    cd validation/anvil-lifecycle-v2 && ./lifecycle.sh
+
+# v2 Tier 0: deploy, check every verifier embeds its ceremony vkey, accept crate proofs on-chain.
+tier0-v2:
+    cd validation/anvil-lifecycle-v2 && ./verify-onchain.sh
+
+# Offline tests of the v2 lifecycle harness (vk-in-code, fixtures).
+test-lifecycle-v2:
+    cd validation/anvil-lifecycle-v2 && cargo test --release
+
 # Read-only live check of the v2 sync stack vs Sepolia v9 (network; RPC_URL / CHUNK_SIZE / PIN_BLOCK optional).
 sepolia-sync:
     cd validation/sepolia-sync && cargo run --release

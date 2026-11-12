@@ -1,0 +1,1379 @@
+{
+  "source": "validation/differential-v2/flow-vectors/notes_status_vectors.ts: real @0xbow/privacy-pools-v2-sdk@1.0.2 PoolSessionNoteDiscovery.syncNotesStatus + NoteManager (in-process fakes, no network)",
+  "sdk": "@0xbow/privacy-pools-v2-sdk@1.0.2",
+  "owner": "0x2222222222222222222222222222222222222222",
+  "nullifyingKey": "0x0000000000000000000000000000000000000000000000000000000000123457",
+  "scanTo": "0x200",
+  "scenarios": [
+    {
+      "id": "S1",
+      "name": "pending, label approved, commitment on chain -> ACTIVE",
+      "facts": {
+        "origin": "deposit",
+        "label": true,
+        "finalized": "0x200",
+        "start": "PENDING",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "ACTIVE",
+        "spentAtBlock": null,
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]",
+        "D[0x0,0x200]",
+        "T[0x0,0x200]"
+      ]
+    },
+    {
+      "id": "S2",
+      "name": "pending, label not in set -> stays PENDING",
+      "facts": {
+        "origin": "deposit",
+        "label": false,
+        "finalized": "0x200",
+        "start": "PENDING",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "PENDING",
+        "spentAtBlock": null,
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]"
+      ]
+    },
+    {
+      "id": "S3",
+      "name": "pending, label approved but no on-chain evidence for commitment -> stays PENDING",
+      "facts": {
+        "origin": "deposit",
+        "label": true,
+        "finalized": "0x200",
+        "start": "PENDING",
+        "depositedOnChain": false,
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "PENDING",
+        "spentAtBlock": null,
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]",
+        "D[0x0,0x200]",
+        "T[0x0,0x200]"
+      ]
+    },
+    {
+      "id": "S4",
+      "name": "active, label dropped from set -> REJECTED",
+      "facts": {
+        "origin": "deposit",
+        "label": false,
+        "finalized": "0x200",
+        "start": "ACTIVE",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "REJECTED",
+        "spentAtBlock": null,
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]"
+      ]
+    },
+    {
+      "id": "S5",
+      "name": "rejected, label back in set, nullifier unspent -> ACTIVE",
+      "facts": {
+        "origin": "deposit",
+        "label": true,
+        "finalized": "0x200",
+        "start": "REJECTED",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "ACTIVE",
+        "spentAtBlock": null,
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]",
+        "spentNullifiers(own)"
+      ]
+    },
+    {
+      "id": "S6",
+      "name": "rejected, label back in set, nullifier spent per spentNullifiers -> stays REJECTED",
+      "facts": {
+        "origin": "deposit",
+        "label": true,
+        "finalized": "0x200",
+        "start": "REJECTED",
+        "nullifierSpentOnChain": true,
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "REJECTED",
+        "spentAtBlock": null,
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]",
+        "spentNullifiers(own)"
+      ]
+    },
+    {
+      "id": "S7",
+      "name": "association set unavailable -> no ASP-driven change (pending)",
+      "facts": {
+        "origin": "deposit",
+        "label": "unavailable",
+        "finalized": "0x200",
+        "start": "PENDING",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "PENDING",
+        "spentAtBlock": null,
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]"
+      ]
+    },
+    {
+      "id": "S8",
+      "name": "association set unavailable -> no ASP-driven change (active)",
+      "facts": {
+        "origin": "deposit",
+        "label": "unavailable",
+        "finalized": "0x200",
+        "start": "ACTIVE",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "ACTIVE",
+        "spentAtBlock": null,
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]"
+      ]
+    },
+    {
+      "id": "S9",
+      "name": "active, spent by transact at unfinalized block -> SPENT (no finality gate)",
+      "facts": {
+        "origin": "deposit",
+        "label": true,
+        "finalized": "0x100",
+        "start": "ACTIVE",
+        "spendAt": "0x1f0",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "SPENT",
+        "spentAtBlock": "0x1f0",
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]"
+      ]
+    },
+    {
+      "id": "S10",
+      "name": "pending, spent by transact -> SPENT (via ACTIVE)",
+      "facts": {
+        "origin": "deposit",
+        "label": false,
+        "finalized": "0x200",
+        "start": "PENDING",
+        "spendAt": "0x50",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "SPENT",
+        "spentAtBlock": "0x50",
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]"
+      ]
+    },
+    {
+      "id": "S11",
+      "name": "rejected, spent by transact -> SPENT",
+      "facts": {
+        "origin": "deposit",
+        "label": false,
+        "finalized": "0x200",
+        "start": "REJECTED",
+        "spendAt": "0x50",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "SPENT",
+        "spentAtBlock": "0x50",
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]"
+      ]
+    },
+    {
+      "id": "S12",
+      "name": "active, ragequit at finalized block -> EXITED",
+      "facts": {
+        "origin": "deposit",
+        "label": true,
+        "finalized": "0x100",
+        "start": "ACTIVE",
+        "rqAt": "0x50",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "EXITED",
+        "spentAtBlock": "0x50",
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]"
+      ]
+    },
+    {
+      "id": "S13",
+      "name": "pending, ragequit at finalized block -> EXITED",
+      "facts": {
+        "origin": "deposit",
+        "label": false,
+        "finalized": "0x100",
+        "start": "PENDING",
+        "rqAt": "0x50",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "EXITED",
+        "spentAtBlock": "0x50",
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]"
+      ]
+    },
+    {
+      "id": "S14",
+      "name": "rejected, ragequit at finalized block -> EXITED",
+      "facts": {
+        "origin": "deposit",
+        "label": false,
+        "finalized": "0x100",
+        "start": "REJECTED",
+        "rqAt": "0x50",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "EXITED",
+        "spentAtBlock": "0x50",
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]"
+      ]
+    },
+    {
+      "id": "S15",
+      "name": "active, ragequit above finalized -> unchanged, cursor held",
+      "facts": {
+        "origin": "deposit",
+        "label": true,
+        "finalized": "0x100",
+        "start": "ACTIVE",
+        "rqAt": "0x150",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "ACTIVE",
+        "spentAtBlock": null,
+        "deferredCursorBlocks": [
+          "0x150"
+        ],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]"
+      ]
+    },
+    {
+      "id": "S16",
+      "name": "active, ragequit with a nullifier not ours -> ignored",
+      "facts": {
+        "origin": "deposit",
+        "label": true,
+        "finalized": "0x100",
+        "start": "ACTIVE",
+        "rqAt": "0x50",
+        "rqWrongNullifier": true,
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "ACTIVE",
+        "spentAtBlock": null,
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]"
+      ]
+    },
+    {
+      "id": "S17",
+      "name": "active, ragequit, finality unavailable -> deferred",
+      "facts": {
+        "origin": "deposit",
+        "label": true,
+        "finalized": "unavailable",
+        "start": "ACTIVE",
+        "rqAt": "0x50",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "ACTIVE",
+        "spentAtBlock": null,
+        "deferredCursorBlocks": [
+          "0x50"
+        ],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]"
+      ]
+    },
+    {
+      "id": "S18",
+      "name": "active, ragequit, finality unsupported -> 64-block depth (0x200-64=0x1c0) -> EXITED",
+      "facts": {
+        "origin": "deposit",
+        "label": true,
+        "finalized": "unsupported",
+        "start": "ACTIVE",
+        "rqAt": "0x50",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "EXITED",
+        "spentAtBlock": "0x50",
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]"
+      ]
+    },
+    {
+      "id": "S19",
+      "name": "active, ragequit inside last 64 blocks, finality unsupported -> deferred",
+      "facts": {
+        "origin": "deposit",
+        "label": true,
+        "finalized": "unsupported",
+        "start": "ACTIVE",
+        "rqAt": "0x1d0",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "ACTIVE",
+        "spentAtBlock": null,
+        "deferredCursorBlocks": [
+          "0x1d0"
+        ],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]"
+      ]
+    },
+    {
+      "id": "S20",
+      "name": "exit_pending at finalized block, chain shows it -> EXITED",
+      "facts": {
+        "origin": "deposit",
+        "label": true,
+        "finalized": "0x100",
+        "start": "EXIT_PENDING",
+        "spentAtBlock": "0x50",
+        "rqAt": "0x50",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "EXITED",
+        "spentAtBlock": "0x50",
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]"
+      ]
+    },
+    {
+      "id": "S21",
+      "name": "exit_pending at finalized block, chain shows nothing -> ACTIVE (reorged out)",
+      "facts": {
+        "origin": "deposit",
+        "label": true,
+        "finalized": "0x100",
+        "start": "EXIT_PENDING",
+        "spentAtBlock": "0x50",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "ACTIVE",
+        "spentAtBlock": null,
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]",
+        "R[0x50,0x50]"
+      ]
+    },
+    {
+      "id": "S22",
+      "name": "exit_pending above finalized -> stays EXIT_PENDING",
+      "facts": {
+        "origin": "deposit",
+        "label": true,
+        "finalized": "0x100",
+        "start": "EXIT_PENDING",
+        "spentAtBlock": "0x150",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "EXIT_PENDING",
+        "spentAtBlock": "0x150",
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]"
+      ]
+    },
+    {
+      "id": "S23",
+      "name": "exit_pending, exit moved to another (unfinal) block -> stays EXIT_PENDING",
+      "facts": {
+        "origin": "deposit",
+        "label": true,
+        "finalized": "0x100",
+        "start": "EXIT_PENDING",
+        "spentAtBlock": "0x50",
+        "rqAt": "0x150",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "EXIT_PENDING",
+        "spentAtBlock": "0x50",
+        "deferredCursorBlocks": [
+          "0x150"
+        ],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]",
+        "R[0x50,0x50]"
+      ]
+    },
+    {
+      "id": "S24",
+      "name": "exit_pending, note transacted instead -> SPENT",
+      "facts": {
+        "origin": "deposit",
+        "label": true,
+        "finalized": "0x100",
+        "start": "EXIT_PENDING",
+        "spentAtBlock": "0x50",
+        "spendAt": "0x60",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "SPENT",
+        "spentAtBlock": "0x60",
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]"
+      ]
+    },
+    {
+      "id": "S25",
+      "name": "ASP snapshot claims ragequit, chain corroborates at that block -> EXITED",
+      "facts": {
+        "origin": "deposit",
+        "label": true,
+        "finalized": "0x100",
+        "start": "ACTIVE",
+        "claimAt": "0x50",
+        "rqAt": "0x50",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "EXITED",
+        "spentAtBlock": "0x50",
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "R[0x50,0x50]"
+      ]
+    },
+    {
+      "id": "S26",
+      "name": "ASP snapshot claims ragequit, chain shows none -> unchanged",
+      "facts": {
+        "origin": "deposit",
+        "label": true,
+        "finalized": "0x100",
+        "start": "ACTIVE",
+        "claimAt": "0x50",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "ACTIVE",
+        "spentAtBlock": null,
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "R[0x50,0x50]"
+      ]
+    },
+    {
+      "id": "S27",
+      "name": "spent note, chain ragequit bound to it -> StateInvariantViolation",
+      "facts": {
+        "origin": "deposit",
+        "label": true,
+        "finalized": "0x100",
+        "start": "SPENT",
+        "rqAt": "0x50",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "SPENT",
+        "spentAtBlock": null,
+        "deferredCursorBlocks": [],
+        "error": "StateInvariantViolation"
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]"
+      ]
+    },
+    {
+      "id": "X1",
+      "name": "PENDING, is a Transacted OUTPUT, label IN set",
+      "facts": {
+        "origin": "transact",
+        "outputAt": "0x40",
+        "label": true,
+        "finalized": "0x200",
+        "start": "PENDING",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "ACTIVE",
+        "spentAtBlock": null,
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]"
+      ]
+    },
+    {
+      "id": "X2",
+      "name": "PENDING, is a Transacted OUTPUT, label NOT in set",
+      "facts": {
+        "origin": "transact",
+        "outputAt": "0x40",
+        "label": false,
+        "finalized": "0x200",
+        "start": "PENDING",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "REJECTED",
+        "spentAtBlock": null,
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]"
+      ]
+    },
+    {
+      "id": "X3",
+      "name": "PENDING, is a Transacted OUTPUT, set UNAVAILABLE",
+      "facts": {
+        "origin": "transact",
+        "outputAt": "0x40",
+        "label": "unavailable",
+        "finalized": "0x200",
+        "start": "PENDING",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "ACTIVE",
+        "spentAtBlock": null,
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]"
+      ]
+    },
+    {
+      "id": "X4",
+      "name": "PENDING, is a Transacted OUTPUT at UNFINAL block 0x1f0 (fin 0x100), set unavailable",
+      "facts": {
+        "origin": "transact",
+        "outputAt": "0x1f0",
+        "label": "unavailable",
+        "finalized": "0x100",
+        "start": "PENDING",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "ACTIVE",
+        "spentAtBlock": null,
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]"
+      ]
+    },
+    {
+      "id": "X5",
+      "name": "PENDING, Transacted OUTPUT only in FULL ASP snapshot (no chain tail), set unavailable",
+      "facts": {
+        "origin": "transact",
+        "outputAt": "0x40",
+        "label": "unavailable",
+        "finalized": "0x200",
+        "start": "PENDING",
+        "snapshot": "full",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "ACTIVE",
+        "spentAtBlock": null,
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": []
+    },
+    {
+      "id": "X6",
+      "name": "REJECTED, is a Transacted OUTPUT, label not in set (markNotesAsActive only touches PENDING)",
+      "facts": {
+        "origin": "transact",
+        "outputAt": "0x40",
+        "label": false,
+        "finalized": "0x200",
+        "start": "REJECTED",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "REJECTED",
+        "spentAtBlock": null,
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]"
+      ]
+    },
+    {
+      "id": "X7",
+      "name": "EXIT_PENDING@0x50 (from a PENDING exit), final, chain shows nothing, set UNAVAILABLE",
+      "facts": {
+        "origin": "deposit",
+        "label": "unavailable",
+        "finalized": "0x100",
+        "start": "EXIT_PENDING",
+        "spentAtBlock": "0x50",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "ACTIVE",
+        "spentAtBlock": null,
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]",
+        "R[0x50,0x50]"
+      ]
+    },
+    {
+      "id": "X8",
+      "name": "EXIT_PENDING@0x50 final, real exit moved to 0x150 (unfinal), FULL snapshot claims 0x150",
+      "facts": {
+        "origin": "deposit",
+        "label": true,
+        "finalized": "0x100",
+        "start": "EXIT_PENDING",
+        "spentAtBlock": "0x50",
+        "rqAt": "0x150",
+        "snapshot": "full",
+        "claimAt": "0x150",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "ACTIVE",
+        "spentAtBlock": null,
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "R[0x150,0x150]",
+        "R[0x50,0x50]"
+      ]
+    },
+    {
+      "id": "X9",
+      "name": "EXIT_PENDING@0x50 final, real exit moved to 0x150 (unfinal), NO snapshot (chain tail)",
+      "facts": {
+        "origin": "deposit",
+        "label": true,
+        "finalized": "0x100",
+        "start": "EXIT_PENDING",
+        "spentAtBlock": "0x50",
+        "rqAt": "0x150",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "EXIT_PENDING",
+        "spentAtBlock": "0x50",
+        "deferredCursorBlocks": [
+          "0x150"
+        ],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]",
+        "R[0x50,0x50]"
+      ]
+    },
+    {
+      "id": "X10",
+      "name": "ACTIVE, chain ragequit at 0x50, NO rpcInteractor (=> unsupported => to-64=0x1c0)",
+      "facts": {
+        "origin": "deposit",
+        "label": true,
+        "finalized": "no-rpc",
+        "start": "ACTIVE",
+        "rqAt": "0x50",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "EXITED",
+        "spentAtBlock": "0x50",
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]"
+      ]
+    },
+    {
+      "id": "X11",
+      "name": "EXIT_PENDING@0x50, transact spend at UNFINAL 0x1f0 (fin 0x100) -> SPENT w/o finality",
+      "facts": {
+        "origin": "deposit",
+        "label": true,
+        "finalized": "0x100",
+        "start": "EXIT_PENDING",
+        "spentAtBlock": "0x50",
+        "spendAt": "0x1f0",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "SPENT",
+        "spentAtBlock": "0x1f0",
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]"
+      ]
+    },
+    {
+      "id": "X12",
+      "name": "ACTIVE, chain ragequit at 0x50 final, FULL snapshot w/o the ragequit row (chain tail skipped)",
+      "facts": {
+        "origin": "deposit",
+        "label": true,
+        "finalized": "0x100",
+        "start": "ACTIVE",
+        "rqAt": "0x50",
+        "snapshot": "full",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "ACTIVE",
+        "spentAtBlock": null,
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": []
+    },
+    {
+      "id": "X13",
+      "name": "PENDING, chain ragequit at UNFINAL 0x150 (fin 0x100), label in set",
+      "facts": {
+        "origin": "deposit",
+        "label": true,
+        "finalized": "0x100",
+        "start": "PENDING",
+        "rqAt": "0x150",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "ACTIVE",
+        "spentAtBlock": null,
+        "deferredCursorBlocks": [
+          "0x150"
+        ],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]",
+        "D[0x0,0x200]",
+        "T[0x0,0x200]"
+      ]
+    },
+    {
+      "id": "T1",
+      "name": "own change (ACTIVE), Transacted OUTPUT, label dropped from set -> REJECTED",
+      "facts": {
+        "origin": "transact",
+        "outputAt": "0x40",
+        "label": false,
+        "finalized": "0x200",
+        "start": "ACTIVE",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "REJECTED",
+        "spentAtBlock": null,
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]"
+      ]
+    },
+    {
+      "id": "T2",
+      "name": "own change (ACTIVE), Transacted OUTPUT, set unavailable -> ACTIVE",
+      "facts": {
+        "origin": "transact",
+        "outputAt": "0x40",
+        "label": "unavailable",
+        "finalized": "0x200",
+        "start": "ACTIVE",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "ACTIVE",
+        "spentAtBlock": null,
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]"
+      ]
+    },
+    {
+      "id": "T3",
+      "name": "received (PENDING), OUTPUT at unfinal 0x1f0, label in set -> ACTIVE (no finality gate on outputs)",
+      "facts": {
+        "origin": "transact",
+        "outputAt": "0x1f0",
+        "label": true,
+        "finalized": "0x100",
+        "start": "PENDING",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "ACTIVE",
+        "spentAtBlock": null,
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]"
+      ]
+    },
+    {
+      "id": "T4",
+      "name": "received (PENDING), OUTPUT at 0x40, spent by transact at 0x60 -> SPENT",
+      "facts": {
+        "origin": "transact",
+        "outputAt": "0x40",
+        "label": false,
+        "finalized": "0x100",
+        "start": "PENDING",
+        "spendAt": "0x60",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "SPENT",
+        "spentAtBlock": "0x60",
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]"
+      ]
+    },
+    {
+      "id": "T5",
+      "name": "received (PENDING), OUTPUT at 0x40, ragequit at final 0x50, label absent -> EXITED",
+      "facts": {
+        "origin": "transact",
+        "outputAt": "0x40",
+        "label": false,
+        "finalized": "0x100",
+        "start": "PENDING",
+        "rqAt": "0x50",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "EXITED",
+        "spentAtBlock": "0x50",
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]"
+      ]
+    },
+    {
+      "id": "T6",
+      "name": "received (PENDING), OUTPUT at 0x40, ragequit at unfinal 0x150, label in set",
+      "facts": {
+        "origin": "transact",
+        "outputAt": "0x40",
+        "label": true,
+        "finalized": "0x100",
+        "start": "PENDING",
+        "rqAt": "0x150",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "ACTIVE",
+        "spentAtBlock": null,
+        "deferredCursorBlocks": [
+          "0x150"
+        ],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]"
+      ]
+    },
+    {
+      "id": "T7",
+      "name": "received (REJECTED), OUTPUT, label back in set, nullifier unspent -> ACTIVE",
+      "facts": {
+        "origin": "transact",
+        "outputAt": "0x40",
+        "label": true,
+        "finalized": "0x200",
+        "start": "REJECTED",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "ACTIVE",
+        "spentAtBlock": null,
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]",
+        "spentNullifiers(own)"
+      ]
+    },
+    {
+      "id": "T8",
+      "name": "received (PENDING), OUTPUT only in FULL snapshot, label absent -> REJECTED",
+      "facts": {
+        "origin": "transact",
+        "outputAt": "0x40",
+        "label": false,
+        "finalized": "0x200",
+        "start": "PENDING",
+        "snapshot": "full",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "REJECTED",
+        "spentAtBlock": null,
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": []
+    },
+    {
+      "id": "T9",
+      "name": "received note, own EXIT_PENDING@0x50 final, chain shows nothing, label absent",
+      "facts": {
+        "origin": "transact",
+        "outputAt": "0x40",
+        "label": false,
+        "finalized": "0x100",
+        "start": "EXIT_PENDING",
+        "spentAtBlock": "0x50",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "REJECTED",
+        "spentAtBlock": null,
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]",
+        "R[0x50,0x50]"
+      ]
+    },
+    {
+      "id": "T10",
+      "name": "received note, own EXIT_PENDING@0x50 final, chain shows nothing, set unavailable",
+      "facts": {
+        "origin": "transact",
+        "outputAt": "0x40",
+        "label": "unavailable",
+        "finalized": "0x100",
+        "start": "EXIT_PENDING",
+        "spentAtBlock": "0x50",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "ACTIVE",
+        "spentAtBlock": null,
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]",
+        "R[0x50,0x50]"
+      ]
+    },
+    {
+      "id": "T11",
+      "name": "received (PENDING), OUTPUT at 0x40, finality unavailable, label in set -> ACTIVE",
+      "facts": {
+        "origin": "transact",
+        "outputAt": "0x40",
+        "label": true,
+        "finalized": "unavailable",
+        "start": "PENDING",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "ACTIVE",
+        "spentAtBlock": null,
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]"
+      ]
+    },
+    {
+      "id": "I1",
+      "name": "imported INACTIVE deposit note, label in set",
+      "facts": {
+        "origin": "deposit",
+        "label": true,
+        "finalized": "0x200",
+        "start": "INACTIVE",
+        "scanRange": [
+          "0x1",
+          "0x200"
+        ]
+      },
+      "sdk": {
+        "status": "INACTIVE",
+        "spentAtBlock": null,
+        "deferredCursorBlocks": [],
+        "error": null
+      },
+      "rpcReads": [
+        "T[0x1,0x200]",
+        "R[0x1,0x200]"
+      ]
+    }
+  ],
+  "transitionMatrix": {
+    "INACTIVE": [
+      "INACTIVE",
+      "PENDING",
+      "EXIT_PENDING",
+      "EXITED"
+    ],
+    "PENDING": [
+      "PENDING",
+      "ACTIVE",
+      "EXIT_PENDING",
+      "EXITED",
+      "REJECTED"
+    ],
+    "ACTIVE": [
+      "ACTIVE",
+      "SPENT",
+      "EXIT_PENDING",
+      "EXITED",
+      "REJECTED"
+    ],
+    "SPENT": [
+      "SPENT"
+    ],
+    "EXIT_PENDING": [
+      "ACTIVE",
+      "SPENT",
+      "EXIT_PENDING",
+      "EXITED"
+    ],
+    "EXITED": [
+      "EXITED"
+    ],
+    "REJECTED": [
+      "ACTIVE",
+      "SPENT",
+      "EXIT_PENDING",
+      "EXITED",
+      "REJECTED"
+    ]
+  }
+}

@@ -567,3 +567,34 @@ fn set_auth_policy_binds_every_field() {
         assert_ne!(changed.digest(), digest, "{changed:?}");
     }
 }
+
+// --- PayoutRouting ------------------------------------------------------------------------
+
+#[test]
+fn payout_routing_decodes_only_canonical_encodings() {
+    use privacy_pools::v2::PayoutRouting;
+    let r = PayoutRouting {
+        recipient: Address([0x11; 20]),
+        fee_recipient: Address([0x22; 20]),
+        fee_amount: 12_345,
+        native_gas: u128::MAX,
+    };
+    let enc = r.encode();
+    assert_eq!(enc.len(), 128);
+    assert_eq!(PayoutRouting::decode_strict(&enc).unwrap(), r);
+    // Wrong length, dirty address padding, amounts at or above 2^128.
+    assert!(PayoutRouting::decode_strict(&enc[..127]).is_err());
+    let mut longer = enc.clone();
+    longer.push(0);
+    assert!(PayoutRouting::decode_strict(&longer).is_err());
+    for (byte, what) in [
+        (0, "recipient"),
+        (32 + 11, "fee recipient"),
+        (64 + 15, "fee"),
+        (96, "gas"),
+    ] {
+        let mut bad = enc.clone();
+        bad[byte] = 1;
+        assert!(PayoutRouting::decode_strict(&bad).is_err(), "{what}");
+    }
+}

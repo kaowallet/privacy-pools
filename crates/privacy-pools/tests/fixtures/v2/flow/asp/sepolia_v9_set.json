@@ -1,0 +1,13 @@
+{
+ "source": "GET https://api-dev.0xbow.io/association-set/leaves?chainId=11155111&entrypoint=0xEB3e3961008952348445513e418ad6F43C23ca9a, saved 2026-11-11 (spec4/asp-http/dev_leaves.json); on-chain root from eth_call ASPRegistry(0x35D29EFDCf067599ab4A53cf40229477f0b1cA9c).latestASPRoot() at ~block 12,112,421 (Tenderly Sepolia); SDK verdict from spec4/verify-asp/adv_live_root.json and asp_sdk_vectors.json liveSepolia. sepolia_v9_leaves.bin holds the leaves as 32-byte big-endian words in served order; the test re-renders the served body and checks servedBodySha256.",
+ "servedBodyBytes": 2220493,
+ "servedBodySha256": "c38032426155429c4ff4b17147c7b9331acafda2b5a0b10f65ae765ea938c637",
+ "count": 27930,
+ "onchainLatestASPRoot": "17487514550067157293656329672022830043945803744856628088503653484412345835037",
+ "rootPublishedAtBlock": 12109525,
+ "rootSupersededAtBlock": 12112676,
+ "reversedOrderRoot": "13726928600473977446264262622119663146280451622857208080541472799622311938008",
+ "strictlyAscending": true,
+ "sdkVerdict": "accepted 27930",
+ "sdkRoot": "17487514550067157293656329672022830043945803744856628088503653484412345835037"
+}

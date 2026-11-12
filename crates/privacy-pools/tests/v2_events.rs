@@ -432,6 +432,7 @@ fn auth_digest_is_the_latest_policy_including_rotations() {
     let policy = |account, d| Event::AuthPolicy {
         account,
         auth_digest: f(d),
+        nullifying_key_hash: None,
     };
     // Added out of order; chain order decides. A registers at 10, rotates at
     // 50 and 50/7 (two rotations in one block), B registers at 30.

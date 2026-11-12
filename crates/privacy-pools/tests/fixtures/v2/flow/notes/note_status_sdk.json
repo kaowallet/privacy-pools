@@ -1,0 +1,632 @@
+{
+ "source": "spec4/vectors/note-status.json, from spec4/scripts/status_vectors.ts (real @0xbow/privacy-pools-v2-sdk@1.0.2 PoolSessionNoteDiscovery.syncNotesStatus, in-process fakes)",
+ "sdk": "@0xbow/privacy-pools-v2-sdk@1.0.2",
+ "nullifyingKey": "0x0000000000000000000000000000000000000000000000000000000000abcdef",
+ "owner": "0x1111111111111111111111111111111111111111",
+ "scenarios": [
+  {
+   "name": "pending, label approved, commitment on chain -> ACTIVE",
+   "facts": {
+    "start": "PENDING",
+    "labelInSet": true,
+    "scanRange": [
+     "0x1",
+     "0x200"
+    ]
+   },
+   "result": {
+    "status": "ACTIVE",
+    "spentAtBlock": null,
+    "deferredCursorBlocks": [],
+    "error": null
+   },
+   "rpcReads": [
+    "Transacted[0x1,0x200]",
+    "Ragequit[0x1,0x200]",
+    "Deposited[0x0,0x200]",
+    "Transacted[0x0,0x200]"
+   ]
+  },
+  {
+   "name": "pending, label not in set -> stays PENDING",
+   "facts": {
+    "start": "PENDING",
+    "labelInSet": false,
+    "scanRange": [
+     "0x1",
+     "0x200"
+    ]
+   },
+   "result": {
+    "status": "PENDING",
+    "spentAtBlock": null,
+    "deferredCursorBlocks": [],
+    "error": null
+   },
+   "rpcReads": [
+    "Transacted[0x1,0x200]",
+    "Ragequit[0x1,0x200]"
+   ]
+  },
+  {
+   "name": "pending, label approved but no on-chain evidence for commitment -> stays PENDING",
+   "facts": {
+    "start": "PENDING",
+    "labelInSet": true,
+    "depositedOnChain": false,
+    "scanRange": [
+     "0x1",
+     "0x200"
+    ]
+   },
+   "result": {
+    "status": "PENDING",
+    "spentAtBlock": null,
+    "deferredCursorBlocks": [],
+    "error": null
+   },
+   "rpcReads": [
+    "Transacted[0x1,0x200]",
+    "Ragequit[0x1,0x200]",
+    "Deposited[0x0,0x200]",
+    "Transacted[0x0,0x200]"
+   ]
+  },
+  {
+   "name": "active, label dropped from set -> REJECTED",
+   "facts": {
+    "start": "ACTIVE",
+    "labelInSet": false,
+    "scanRange": [
+     "0x1",
+     "0x200"
+    ]
+   },
+   "result": {
+    "status": "REJECTED",
+    "spentAtBlock": null,
+    "deferredCursorBlocks": [],
+    "error": null
+   },
+   "rpcReads": [
+    "Transacted[0x1,0x200]",
+    "Ragequit[0x1,0x200]"
+   ]
+  },
+  {
+   "name": "rejected, label back in set, nullifier unspent -> ACTIVE",
+   "facts": {
+    "start": "REJECTED",
+    "labelInSet": true,
+    "scanRange": [
+     "0x1",
+     "0x200"
+    ]
+   },
+   "result": {
+    "status": "ACTIVE",
+    "spentAtBlock": null,
+    "deferredCursorBlocks": [],
+    "error": null
+   },
+   "rpcReads": [
+    "Transacted[0x1,0x200]",
+    "Ragequit[0x1,0x200]",
+    "spentNullifiers(own)"
+   ]
+  },
+  {
+   "name": "rejected, label back in set, nullifier spent per spentNullifiers -> stays REJECTED",
+   "facts": {
+    "start": "REJECTED",
+    "labelInSet": true,
+    "nullifierSpentOnChain": true,
+    "scanRange": [
+     "0x1",
+     "0x200"
+    ]
+   },
+   "result": {
+    "status": "REJECTED",
+    "spentAtBlock": null,
+    "deferredCursorBlocks": [],
+    "error": null
+   },
+   "rpcReads": [
+    "Transacted[0x1,0x200]",
+    "Ragequit[0x1,0x200]",
+    "spentNullifiers(own)"
+   ]
+  },
+  {
+   "name": "association set unavailable -> no ASP-driven change (pending)",
+   "facts": {
+    "start": "PENDING",
+    "labelInSet": "unavailable",
+    "scanRange": [
+     "0x1",
+     "0x200"
+    ]
+   },
+   "result": {
+    "status": "PENDING",
+    "spentAtBlock": null,
+    "deferredCursorBlocks": [],
+    "error": null
+   },
+   "rpcReads": [
+    "Transacted[0x1,0x200]",
+    "Ragequit[0x1,0x200]"
+   ]
+  },
+  {
+   "name": "association set unavailable -> no ASP-driven change (active)",
+   "facts": {
+    "start": "ACTIVE",
+    "labelInSet": "unavailable",
+    "scanRange": [
+     "0x1",
+     "0x200"
+    ]
+   },
+   "result": {
+    "status": "ACTIVE",
+    "spentAtBlock": null,
+    "deferredCursorBlocks": [],
+    "error": null
+   },
+   "rpcReads": [
+    "Transacted[0x1,0x200]",
+    "Ragequit[0x1,0x200]"
+   ]
+  },
+  {
+   "name": "active, spent by transact at unfinalized block -> SPENT (no finality gate)",
+   "facts": {
+    "start": "ACTIVE",
+    "labelInSet": true,
+    "transactSpendAt": "0x1f0",
+    "finalized": "0x100",
+    "scanRange": [
+     "0x1",
+     "0x200"
+    ]
+   },
+   "result": {
+    "status": "SPENT",
+    "spentAtBlock": "0x1f0",
+    "deferredCursorBlocks": [],
+    "error": null
+   },
+   "rpcReads": [
+    "Transacted[0x1,0x200]",
+    "Ragequit[0x1,0x200]"
+   ]
+  },
+  {
+   "name": "pending, spent by transact -> SPENT (via ACTIVE)",
+   "facts": {
+    "start": "PENDING",
+    "labelInSet": false,
+    "transactSpendAt": "0x50",
+    "scanRange": [
+     "0x1",
+     "0x200"
+    ]
+   },
+   "result": {
+    "status": "SPENT",
+    "spentAtBlock": "0x50",
+    "deferredCursorBlocks": [],
+    "error": null
+   },
+   "rpcReads": [
+    "Transacted[0x1,0x200]",
+    "Ragequit[0x1,0x200]"
+   ]
+  },
+  {
+   "name": "rejected, spent by transact -> SPENT",
+   "facts": {
+    "start": "REJECTED",
+    "labelInSet": false,
+    "transactSpendAt": "0x50",
+    "scanRange": [
+     "0x1",
+     "0x200"
+    ]
+   },
+   "result": {
+    "status": "SPENT",
+    "spentAtBlock": "0x50",
+    "deferredCursorBlocks": [],
+    "error": null
+   },
+   "rpcReads": [
+    "Transacted[0x1,0x200]",
+    "Ragequit[0x1,0x200]"
+   ]
+  },
+  {
+   "name": "active, ragequit at finalized block -> EXITED",
+   "facts": {
+    "start": "ACTIVE",
+    "labelInSet": true,
+    "ragequitAt": "0x50",
+    "finalized": "0x100",
+    "scanRange": [
+     "0x1",
+     "0x200"
+    ]
+   },
+   "result": {
+    "status": "EXITED",
+    "spentAtBlock": "0x50",
+    "deferredCursorBlocks": [],
+    "error": null
+   },
+   "rpcReads": [
+    "Transacted[0x1,0x200]",
+    "Ragequit[0x1,0x200]"
+   ]
+  },
+  {
+   "name": "pending, ragequit at finalized block -> EXITED",
+   "facts": {
+    "start": "PENDING",
+    "labelInSet": false,
+    "ragequitAt": "0x50",
+    "finalized": "0x100",
+    "scanRange": [
+     "0x1",
+     "0x200"
+    ]
+   },
+   "result": {
+    "status": "EXITED",
+    "spentAtBlock": "0x50",
+    "deferredCursorBlocks": [],
+    "error": null
+   },
+   "rpcReads": [
+    "Transacted[0x1,0x200]",
+    "Ragequit[0x1,0x200]"
+   ]
+  },
+  {
+   "name": "rejected, ragequit at finalized block -> EXITED",
+   "facts": {
+    "start": "REJECTED",
+    "labelInSet": false,
+    "ragequitAt": "0x50",
+    "finalized": "0x100",
+    "scanRange": [
+     "0x1",
+     "0x200"
+    ]
+   },
+   "result": {
+    "status": "EXITED",
+    "spentAtBlock": "0x50",
+    "deferredCursorBlocks": [],
+    "error": null
+   },
+   "rpcReads": [
+    "Transacted[0x1,0x200]",
+    "Ragequit[0x1,0x200]"
+   ]
+  },
+  {
+   "name": "active, ragequit above finalized -> unchanged, cursor held",
+   "facts": {
+    "start": "ACTIVE",
+    "labelInSet": true,
+    "ragequitAt": "0x150",
+    "finalized": "0x100",
+    "scanRange": [
+     "0x1",
+     "0x200"
+    ]
+   },
+   "result": {
+    "status": "ACTIVE",
+    "spentAtBlock": null,
+    "deferredCursorBlocks": [
+     "0x150"
+    ],
+    "error": null
+   },
+   "rpcReads": [
+    "Transacted[0x1,0x200]",
+    "Ragequit[0x1,0x200]"
+   ]
+  },
+  {
+   "name": "active, ragequit with a nullifier not ours -> ignored",
+   "facts": {
+    "start": "ACTIVE",
+    "labelInSet": true,
+    "ragequitAt": "0x50",
+    "ragequitWrongNullifier": true,
+    "finalized": "0x100",
+    "scanRange": [
+     "0x1",
+     "0x200"
+    ]
+   },
+   "result": {
+    "status": "ACTIVE",
+    "spentAtBlock": null,
+    "deferredCursorBlocks": [],
+    "error": null
+   },
+   "rpcReads": [
+    "Transacted[0x1,0x200]",
+    "Ragequit[0x1,0x200]"
+   ]
+  },
+  {
+   "name": "active, ragequit, finality unavailable -> deferred",
+   "facts": {
+    "start": "ACTIVE",
+    "labelInSet": true,
+    "ragequitAt": "0x50",
+    "finalized": "unavailable",
+    "scanRange": [
+     "0x1",
+     "0x200"
+    ]
+   },
+   "result": {
+    "status": "ACTIVE",
+    "spentAtBlock": null,
+    "deferredCursorBlocks": [
+     "0x50"
+    ],
+    "error": null
+   },
+   "rpcReads": [
+    "Transacted[0x1,0x200]",
+    "Ragequit[0x1,0x200]"
+   ]
+  },
+  {
+   "name": "active, ragequit, finality unsupported -> 64-block depth (0x200-64=0x1c0) -> EXITED",
+   "facts": {
+    "start": "ACTIVE",
+    "labelInSet": true,
+    "ragequitAt": "0x50",
+    "finalized": "unsupported",
+    "scanRange": [
+     "0x1",
+     "0x200"
+    ]
+   },
+   "result": {
+    "status": "EXITED",
+    "spentAtBlock": "0x50",
+    "deferredCursorBlocks": [],
+    "error": null
+   },
+   "rpcReads": [
+    "Transacted[0x1,0x200]",
+    "Ragequit[0x1,0x200]"
+   ]
+  },
+  {
+   "name": "active, ragequit inside last 64 blocks, finality unsupported -> deferred",
+   "facts": {
+    "start": "ACTIVE",
+    "labelInSet": true,
+    "ragequitAt": "0x1d0",
+    "finalized": "unsupported",
+    "scanRange": [
+     "0x1",
+     "0x200"
+    ]
+   },
+   "result": {
+    "status": "ACTIVE",
+    "spentAtBlock": null,
+    "deferredCursorBlocks": [
+     "0x1d0"
+    ],
+    "error": null
+   },
+   "rpcReads": [
+    "Transacted[0x1,0x200]",
+    "Ragequit[0x1,0x200]"
+   ]
+  },
+  {
+   "name": "exit_pending at finalized block, chain shows it -> EXITED",
+   "facts": {
+    "start": "EXIT_PENDING",
+    "spentAtBlock": "0x50",
+    "labelInSet": true,
+    "ragequitAt": "0x50",
+    "finalized": "0x100",
+    "scanRange": [
+     "0x1",
+     "0x200"
+    ]
+   },
+   "result": {
+    "status": "EXITED",
+    "spentAtBlock": "0x50",
+    "deferredCursorBlocks": [],
+    "error": null
+   },
+   "rpcReads": [
+    "Transacted[0x1,0x200]",
+    "Ragequit[0x1,0x200]"
+   ]
+  },
+  {
+   "name": "exit_pending at finalized block, chain shows nothing -> ACTIVE (reorged out)",
+   "facts": {
+    "start": "EXIT_PENDING",
+    "spentAtBlock": "0x50",
+    "labelInSet": true,
+    "finalized": "0x100",
+    "scanRange": [
+     "0x1",
+     "0x200"
+    ]
+   },
+   "result": {
+    "status": "ACTIVE",
+    "spentAtBlock": null,
+    "deferredCursorBlocks": [],
+    "error": null
+   },
+   "rpcReads": [
+    "Transacted[0x1,0x200]",
+    "Ragequit[0x1,0x200]",
+    "Ragequit[0x50,0x50]"
+   ]
+  },
+  {
+   "name": "exit_pending above finalized -> stays EXIT_PENDING",
+   "facts": {
+    "start": "EXIT_PENDING",
+    "spentAtBlock": "0x150",
+    "labelInSet": true,
+    "finalized": "0x100",
+    "scanRange": [
+     "0x1",
+     "0x200"
+    ]
+   },
+   "result": {
+    "status": "EXIT_PENDING",
+    "spentAtBlock": "0x150",
+    "deferredCursorBlocks": [],
+    "error": null
+   },
+   "rpcReads": [
+    "Transacted[0x1,0x200]",
+    "Ragequit[0x1,0x200]"
+   ]
+  },
+  {
+   "name": "exit_pending, exit moved to another (unfinal) block -> stays EXIT_PENDING",
+   "facts": {
+    "start": "EXIT_PENDING",
+    "spentAtBlock": "0x50",
+    "labelInSet": true,
+    "ragequitAt": "0x150",
+    "finalized": "0x100",
+    "scanRange": [
+     "0x1",
+     "0x200"
+    ]
+   },
+   "result": {
+    "status": "EXIT_PENDING",
+    "spentAtBlock": "0x50",
+    "deferredCursorBlocks": [
+     "0x150"
+    ],
+    "error": null
+   },
+   "rpcReads": [
+    "Transacted[0x1,0x200]",
+    "Ragequit[0x1,0x200]",
+    "Ragequit[0x50,0x50]"
+   ]
+  },
+  {
+   "name": "exit_pending, note transacted instead -> SPENT",
+   "facts": {
+    "start": "EXIT_PENDING",
+    "spentAtBlock": "0x50",
+    "labelInSet": true,
+    "transactSpendAt": "0x60",
+    "finalized": "0x100",
+    "scanRange": [
+     "0x1",
+     "0x200"
+    ]
+   },
+   "result": {
+    "status": "SPENT",
+    "spentAtBlock": "0x60",
+    "deferredCursorBlocks": [],
+    "error": null
+   },
+   "rpcReads": [
+    "Transacted[0x1,0x200]",
+    "Ragequit[0x1,0x200]"
+   ]
+  },
+  {
+   "name": "ASP snapshot claims ragequit, chain corroborates at that block -> EXITED",
+   "facts": {
+    "start": "ACTIVE",
+    "labelInSet": true,
+    "aspRagequitClaimAt": "0x50",
+    "ragequitAt": "0x50",
+    "finalized": "0x100",
+    "scanRange": [
+     "0x1",
+     "0x200"
+    ]
+   },
+   "result": {
+    "status": "EXITED",
+    "spentAtBlock": "0x50",
+    "deferredCursorBlocks": [],
+    "error": null
+   },
+   "rpcReads": [
+    "Ragequit[0x50,0x50]"
+   ]
+  },
+  {
+   "name": "ASP snapshot claims ragequit, chain shows none -> unchanged",
+   "facts": {
+    "start": "ACTIVE",
+    "labelInSet": true,
+    "aspRagequitClaimAt": "0x50",
+    "finalized": "0x100",
+    "scanRange": [
+     "0x1",
+     "0x200"
+    ]
+   },
+   "result": {
+    "status": "ACTIVE",
+    "spentAtBlock": null,
+    "deferredCursorBlocks": [],
+    "error": null
+   },
+   "rpcReads": [
+    "Ragequit[0x50,0x50]"
+   ]
+  },
+  {
+   "name": "spent note, chain ragequit bound to it -> StateInvariantViolation",
+   "facts": {
+    "start": "SPENT",
+    "labelInSet": true,
+    "ragequitAt": "0x50",
+    "finalized": "0x100",
+    "scanRange": [
+     "0x1",
+     "0x200"
+    ]
+   },
+   "result": {
+    "status": "SPENT",
+    "spentAtBlock": null,
+    "deferredCursorBlocks": [],
+    "error": "StateInvariantViolation"
+   },
+   "rpcReads": [
+    "Transacted[0x1,0x200]",
+    "Ragequit[0x1,0x200]"
+   ]
+  }
+ ]
+}

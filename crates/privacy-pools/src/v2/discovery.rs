@@ -14,6 +14,11 @@
 //! ([`discover`] over [`StateActivity`]) — a ciphertext alone proves nothing.
 //!
 //! Randomness (ephemeral key, nonce, hint) is the caller's — pass OS-RNG bytes.
+//!
+//! `Debug` of [`NotePayload`], [`SealEntropy`] and [`DiscoveredNote`] is safe
+//! to log: no note secret or ephemeral secret, labels as a 4-byte prefix.
+
+use std::fmt;
 
 use chacha20poly1305::aead::{Aead, KeyInit};
 use chacha20poly1305::{XChaCha20Poly1305, XNonce};
@@ -23,13 +28,14 @@ use sha2::{Digest, Sha256};
 use super::context::NoteData;
 use super::events::{ChainLogs, Insertion, LogMeta, StateActivity};
 use super::keys::Keys;
-use super::note::{self, Note};
+use super::note::{self, LabelPrefix, Note};
 use crate::context::Address;
 use crate::error::{Error, Result};
 use crate::field::Field;
 
-/// The decrypted contents of a `Note` announcement.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// The decrypted contents of a `Note` announcement. `Debug` never prints
+/// `note_secret`, and shows the label as its first 4 bytes.
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub enum NotePayload {
     /// A note the recipient can spend: everything needed to rebuild it.
     Full {
@@ -61,11 +67,53 @@ pub enum ValueWidth {
 
 /// Fresh randomness for one sealed note: an X25519 ephemeral secret, the
 /// XChaCha20 nonce and the on-chain hint (random, or a payment-request tag).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// `Debug` prints the hint only: the ephemeral secret opens the sealed note.
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub struct SealEntropy {
     pub ephemeral_secret: [u8; 32],
     pub nonce: [u8; 24],
     pub hint: [u8; 32],
+}
+
+impl fmt::Debug for SealEntropy {
+    /// The public hint only: the ephemeral secret never reaches logs.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("SealEntropy")
+            .field("hint", &hex::encode(self.hint))
+            .finish_non_exhaustive()
+    }
+}
+
+impl fmt::Debug for NotePayload {
+    /// The note secret of a full payload never reaches logs; labels show as
+    /// their first 4 bytes.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match *self {
+            NotePayload::Full {
+                note_secret: _,
+                value,
+                token,
+                label,
+            } => f
+                .debug_struct("Full")
+                .field("value", &value)
+                .field("token", &token.to_checksum())
+                .field("label", &LabelPrefix(label))
+                .finish_non_exhaustive(),
+            NotePayload::Blind {
+                note_address_hash,
+                value,
+                token,
+                label,
+            } => f
+                .debug_struct("Blind")
+                .field("note_address_hash", &note_address_hash)
+                .field("value", &value)
+                .field("token", &token.to_checksum())
+                .field("label", &LabelPrefix(label))
+                .finish(),
+        }
+    }
 }
 
 impl NotePayload {
@@ -241,7 +289,7 @@ impl Keys {
 }
 
 /// A note of this account, announced in the logs and inserted into the
-/// state tree.
+/// state tree. `Debug` is safe to log ([`Note`]'s never prints the secret).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DiscoveredNote {
     pub note: Note,

@@ -29,7 +29,7 @@ use alloy::eips::{BlockId, BlockNumberOrTag};
 use alloy::primitives::{Address, B256, U256};
 use alloy::providers::Provider;
 use alloy::rpc::types::{Filter, Log};
-use alloy::sol_types::SolEvent;
+use alloy::sol_types::{SolError, SolEvent};
 
 use super::abi::{AssetConfig, IASPRegistry, IEntrypoint, IKeystore, IPoolVault};
 use super::events::{ChainEvent, ChainLogs, Event, LogMeta, LogPosition};
@@ -47,6 +47,8 @@ pub struct Deployment {
     pub asp_registry: Address,
     /// First block with any of the deployment's code (scan start).
     pub deploy_block: u64,
+    /// The chain the contracts live on (EIP-712 domains, relayer routes).
+    pub chain_id: u64,
 }
 
 impl Deployment {
@@ -57,6 +59,7 @@ impl Deployment {
         keystore: alloy::primitives::address!("6d264aCb9C3A7A3105c29470AfE2F5F1EC203C73"),
         asp_registry: alloy::primitives::address!("35D29EFDCf067599ab4A53cf40229477f0b1cA9c"),
         deploy_block: 10_932_354,
+        chain_id: 11_155_111,
     };
 
     /// Read the keystore and ASP registry the pool actually uses (the source
@@ -78,6 +81,10 @@ impl Deployment {
                 .await
                 .map_err(chain("aspRegistry"))?,
             deploy_block,
+            chain_id: provider
+                .get_chain_id()
+                .await
+                .map_err(chain("eth_chainId"))?,
         })
     }
 }
@@ -122,6 +129,7 @@ impl Syncer {
             IKeystore::AuthPolicySet::SIGNATURE_HASH,
             IKeystore::AuthPolicyUpdated::SIGNATURE_HASH,
             IKeystore::ViewingKeySet::SIGNATURE_HASH,
+            IKeystore::RootSuperseded::SIGNATURE_HASH,
             IASPRegistry::ASPRootUpdated::SIGNATURE_HASH,
         ];
         let base = Filter::new()
@@ -148,10 +156,7 @@ impl Syncer {
             let filter = base.clone().from_block(s).to_block(e);
             match provider.get_logs(&filter).await {
                 Ok(raw) => {
-                    let mut decoded = Vec::with_capacity(raw.len());
-                    for log in raw.iter().filter(|l| !l.removed) {
-                        decoded.extend(self.decode(log)?);
-                    }
+                    let mut decoded = self.decode_logs(&raw)?;
                     fill_timestamps(provider, &mut decoded, &mut timestamps).await?;
                     logs.extend(decoded);
                 }
@@ -167,7 +172,23 @@ impl Syncer {
         Ok(logs)
     }
 
+    /// Decode a batch of logs — `eth_getLogs` results, or a transaction
+    /// receipt's logs (`receipt.inner.logs()`), e.g. for
+    /// `flow::transact::verify_spend` — in order, keeping the deployment's
+    /// tracked events ([`decode`](Self::decode)) and skipping `removed` logs
+    /// (reorged out) and every other log. Fails on the first tracked log that
+    /// does not decode, or one without a block number / log index.
+    pub fn decode_logs(&self, logs: &[Log]) -> Result<Vec<ChainEvent>> {
+        let mut events = Vec::with_capacity(logs.len());
+        for log in logs.iter().filter(|l| !l.removed) {
+            events.extend(self.decode(log)?);
+        }
+        Ok(events)
+    }
+
     /// Decode one log of the deployment (`None` for events we don't track).
+    /// A `removed` log is decoded like any other: skip those, or use
+    /// [`decode_logs`](Self::decode_logs).
     pub fn decode(&self, log: &Log) -> Result<Option<ChainEvent>> {
         let d = &self.deployment;
         let (Some(topic), address) = (log.topics().first(), log.address()) else {
@@ -277,6 +298,7 @@ impl Syncer {
                     Event::AuthPolicy {
                         account: from_alloy_address(e._account),
                         auth_digest: u256_to_field(e._authDigest),
+                        nullifying_key_hash: Some(u256_to_field(e._nullifyingKeyHash)),
                     }
                 }
                 IKeystore::AuthPolicyUpdated::SIGNATURE_HASH => {
@@ -288,6 +310,19 @@ impl Syncer {
                     Event::AuthPolicy {
                         account: from_alloy_address(e._account),
                         auth_digest: u256_to_field(e._authDigest),
+                        nullifying_key_hash: None,
+                    }
+                }
+                IKeystore::RootSuperseded::SIGNATURE_HASH => {
+                    let e = log
+                        .log_decode::<IKeystore::RootSuperseded>()
+                        .map_err(bad)?
+                        .inner
+                        .data;
+                    Event::KeystoreRootSuperseded {
+                        old_root: u256_to_field(e._oldRoot),
+                        new_root: u256_to_field(e._newRoot),
+                        valid_until: to_u64(e._oldRootValidUntil, "oldRootValidUntil")?,
                     }
                 }
                 IKeystore::ViewingKeySet::SIGNATURE_HASH => {
@@ -439,7 +474,12 @@ impl Syncer {
     }
 
     /// `ASPRegistry.latestASPRoot()` — the only ASP root a transact accepts.
-    /// `None` while the registry is empty (the call reverts).
+    /// `None` while the registry is empty (the call reverts with
+    /// `ASPRegistry_EmptyAssociationSet()`, recognised in every form a node
+    /// reports a revert in — revert `data`, Nethermind's `"Reverted 0x…"`,
+    /// or only in the message as helios answers); any other revert is an
+    /// error. The flows' root gate (`Syncer::check_proof_roots`) reads the
+    /// root through this too.
     pub async fn latest_asp_root<P: Provider>(
         &self,
         provider: &P,
@@ -448,9 +488,46 @@ impl Syncer {
         let registry = IASPRegistry::new(self.deployment.asp_registry, provider);
         match registry.latestASPRoot().block(at(block)).call().await {
             Ok(root) => Ok(Some(u256_to_field(root))),
-            Err(e) if e.as_revert_data().is_some() => Ok(None),
+            Err(e)
+                if reverted_with(&e, IASPRegistry::ASPRegistry_EmptyAssociationSet::SELECTOR) =>
+            {
+                Ok(None)
+            }
             Err(e) => Err(Error::Chain(format!("latestASPRoot: {e}"))),
         }
+    }
+
+    /// The latest association set as the registry publishes it,
+    /// `(latestASPRoot(), latestIPFSCID())`, both read at **one** block:
+    /// `block`, or the provider's head (`eth_blockNumber`) when `None`. Two
+    /// separate "latest" reads can straddle an `updateASPRoot`, pairing root
+    /// N with the CID of root N + 1; pinned, the CID's file is the leaf set of
+    /// that root (check it with `flow::asp::parse_registry_cid`,
+    /// `verify_ipfs_leaves`, then `AssociationSet::verify` against the root).
+    /// `None` while the registry is empty (both calls revert
+    /// `ASPRegistry_EmptyAssociationSet()`). Use the verifying provider.
+    pub async fn latest_association_set<P: Provider>(
+        &self,
+        provider: &P,
+        block: Option<u64>,
+    ) -> Result<Option<(Field, Vec<u8>)>> {
+        let block = match block {
+            Some(b) => b,
+            None => provider
+                .get_block_number()
+                .await
+                .map_err(chain("eth_blockNumber"))?,
+        };
+        let Some(root) = self.latest_asp_root(provider, Some(block)).await? else {
+            return Ok(None);
+        };
+        let cid = IASPRegistry::new(self.deployment.asp_registry, provider)
+            .latestIPFSCID()
+            .block(at(Some(block)))
+            .call()
+            .await
+            .map_err(chain("latestIPFSCID"))?;
+        Ok(Some((root, cid.to_vec())))
     }
 
     // --- reads -------------------------------------------------------------------
@@ -515,7 +592,10 @@ impl Syncer {
     }
 
     /// `Entrypoint.assets(asset)`: whether deposits are enabled, the minimum,
-    /// the vetting fee (bps, charged on top) and the relay fee cap.
+    /// the vetting fee (bps, charged on top) and the relay fee cap. For a
+    /// deposit, read it again right before signing (the Entrypoint checks
+    /// `msg.value` / the allowance exactly; see
+    /// `flow::deposit::PreparedDeposit::refresh_cost`).
     pub async fn asset_config<P: Provider>(
         &self,
         provider: &P,
@@ -569,6 +649,70 @@ async fn fill_timestamps<P: Provider>(
 fn show(root: Option<Field>) -> String {
     root.map(|r| r.to_decimal())
         .unwrap_or_else(|| "(empty)".into())
+}
+
+/// Whether a call failed with exactly the argument-free custom error
+/// `selector`, in every form a node reports a revert — the forms
+/// `flow::gates::revert_from_rpc_error` reads, so the two never disagree:
+///
+/// - `data` reads `"Reverted 0x…"` (Nethermind / OpenEthereum);
+/// - the message mentions "revert" (any case) and `data` holds the revert
+///   data: a hex string (`0x` optional), or the first one inside an object
+///   (geth, reth, anvil, most gateways);
+/// - the message mentions "revert" and there is no `data`: the payload after
+///   `"reverted:"` in the message (helios: `{code: 1, message: "execution
+///   reverted: b89692d7"}`), as hex (`0x` optional) or, for a selector that
+///   is valid UTF-8, as its own bytes (see
+///   `flow::gates::revert_from_rpc_message`).
+///
+/// Strict like `flow::gates::decode_revert`: the revert data must be the four
+/// selector bytes and nothing else.
+fn reverted_with(error: &alloy::contract::Error, selector: [u8; 4]) -> bool {
+    use serde_json::Value;
+    fn hex_bytes(s: &str) -> Option<Vec<u8>> {
+        hex::decode(s.strip_prefix("0x").unwrap_or(s)).ok()
+    }
+    fn spelunk(value: &Value) -> Option<Vec<u8>> {
+        match value {
+            Value::String(s) => hex_bytes(s),
+            Value::Object(o) => o.values().find_map(spelunk),
+            _ => None,
+        }
+    }
+    let alloy::contract::Error::TransportError(e) = error else {
+        return false;
+    };
+    let Some(payload) = e.as_error_resp() else {
+        return false;
+    };
+    let data: Option<Value> = payload
+        .data
+        .as_ref()
+        .and_then(|raw| serde_json::from_str(raw.get()).ok());
+    if let Some(rest) = data
+        .as_ref()
+        .and_then(Value::as_str)
+        .and_then(|s| s.strip_prefix("Reverted "))
+    {
+        return hex_bytes(rest).is_some_and(|d| d == selector);
+    }
+    // ASCII lowercasing keeps byte offsets, and the markers are ASCII.
+    let lower = payload.message.to_ascii_lowercase();
+    if !lower.contains("revert") {
+        return false;
+    }
+    match &data {
+        None | Some(Value::Null) => {
+            const MARKER: &str = "reverted:";
+            let Some(at) = lower.find(MARKER) else {
+                return false;
+            };
+            let rest = &payload.message[at + MARKER.len()..];
+            let payload = rest.strip_prefix(' ').unwrap_or(rest);
+            hex_bytes(payload).is_some_and(|d| d == selector) || payload.as_bytes() == selector
+        }
+        Some(value) => spelunk(value).is_some_and(|d| d == selector),
+    }
 }
 
 fn at(block: Option<u64>) -> BlockId {

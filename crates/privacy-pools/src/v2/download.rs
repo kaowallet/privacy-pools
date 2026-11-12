@@ -1,7 +1,7 @@
 //! `download` feature: fetch missing v2 artifacts over HTTPS (ureq, blocking).
 //!
 //! Only call these from an explicit user action (e.g. a "download circuits"
-//! prompt) — the SDK never fetches on its own. Run them off the UI thread.
+//! prompt) — this crate never fetches on its own. Run them off the UI thread.
 
 use std::ops::ControlFlow;
 use std::time::Duration;

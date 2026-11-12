@@ -19,6 +19,13 @@
 //!   leaves it inserted — see `Syncer` for the trust model.
 //! - **Discovery** (`keys-v2`): note encryption (`seal` / `open`) and
 //!   `discover` over the anchored activity.
+//! - **Flows** (`onchain` + `keys-v2`, the `wallet-v2` feature): `flow` —
+//!   registration, deposit, withdraw / transfer (direct or relayed),
+//!   ragequit, note status, ASP and relayer checks, capability gates and the
+//!   pending-operation journal: pure functions (plus `Syncer` reads) that
+//!   return transactions for the wallet to send. Proof-bearing flows need
+//!   ceremony-key verifiers: `Syncer::check_verifier` refuses every circuit
+//!   on Sepolia v9.
 //!
 //! v2 ships 27 circuits: `deposit`, `ragequit` and `transact_NxM` for
 //! `N, M ∈ 1..=5`, with ~1 GB of proving keys (zkeys). Artifacts are served by a
@@ -47,6 +54,8 @@ mod discovery;
 mod download;
 mod eip712;
 mod events;
+#[cfg(all(feature = "onchain", feature = "keys-v2"))]
+pub mod flow;
 mod inputs;
 #[cfg(feature = "keys-v2")]
 mod keys;
@@ -57,7 +66,7 @@ mod sync;
 mod trees;
 
 pub use context::{
-    deposit_context, payout_routing_data, transact_context, NoteData, TransactParams,
+    deposit_context, payout_routing_data, transact_context, NoteData, PayoutRouting, TransactParams,
 };
 #[cfg(feature = "keys-v2")]
 pub use discovery::{
@@ -69,7 +78,9 @@ pub use eip712::{
     address_hash, secret_derivation_digest, secret_derivation_typed_data, SetAuthPolicy,
     APP_IDENTIFIER, SECRET_DERIVATION_PURPOSE,
 };
-pub use events::{ChainEvent, ChainLogs, Event, Insertion, LogMeta, LogPosition, StateActivity};
+pub use events::{
+    ChainEvent, ChainLogs, Event, InsertKind, Insertion, LogMeta, LogPosition, StateActivity,
+};
 pub use inputs::{
     binary_merkle_root, CircuitInputs, DepositInputs, RagequitInputs, SpendNote, TransactInput,
     TransactInputs,
@@ -80,7 +91,7 @@ pub use note::{secret_from_entropy, Note, OutputNote, NATIVE_ASSET};
 pub use store::{ArtifactKind, ArtifactSource, CircuitStore};
 #[cfg(feature = "onchain")]
 pub use sync::{Deployment, Syncer};
-pub use trees::{association_set, KeystoreTree, StateTree};
+pub use trees::{association_set, keystore_capacity, KeystoreTree, StateTree};
 
 /// `Transact` / `Ragequit` maximum state-tree depth (sibling array length).
 pub const STATE_MAX_DEPTH: usize = 22;

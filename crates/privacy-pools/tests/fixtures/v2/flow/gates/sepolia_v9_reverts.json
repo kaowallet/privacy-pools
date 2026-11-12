@@ -1,0 +1,823 @@
+{
+ "source": "eth_call revert probes against Sepolia v9 (PoolVault, Entrypoint, Keystore, relay 0x7430cc…); read-only JSON-RPC to https://sepolia.gateway.tenderly.co by validation/differential-v2/flow-vectors/gates_rpc_probes.ts on 2026-11-11",
+ "head_block": "12113637",
+ "probes": [
+  {
+   "label": "transact: processor != msg.sender",
+   "expect": "PoolVault_InvalidProcessor",
+   "to": "0x09b94d3127019298757A6ceeB7911922085f7C01",
+   "from": "0x000000000000000000000000000000000000dEaD",
+   "value": "0x0",
+   "block": "0xb8d6e5",
+   "state_override": null,
+   "calldata_keccak": "0x9653949a39c2cf554d2a535dc4cc9df89f7d44c57382ae16e856872ec7ecc48f",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0xbf5488bb"
+    }
+   }
+  },
+  {
+   "label": "transact: context does not bind params + noteData",
+   "expect": "PoolVault_ProofContextMismatch",
+   "to": "0x09b94d3127019298757A6ceeB7911922085f7C01",
+   "from": "0x000000000000000000000000000000000000dEaD",
+   "value": "0x0",
+   "block": "0xb8d6e5",
+   "state_override": null,
+   "calldata_keccak": "0x77b4335d6b86287b978595863c4c213a461876b07e43e8ef49cbbd62c46e4960",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0x59dfbba8"
+    }
+   }
+  },
+  {
+   "label": "transact: unknown state root",
+   "expect": "PoolVault_UnknownStateRoot",
+   "to": "0x09b94d3127019298757A6ceeB7911922085f7C01",
+   "from": "0x000000000000000000000000000000000000dEaD",
+   "value": "0x0",
+   "block": "0xb8d6e5",
+   "state_override": null,
+   "calldata_keccak": "0x92f455af113e1701871afbd5b77b67a02ecd16a34b7df067c1bbabc066b045e0",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0xaece4b7d"
+    }
+   }
+  },
+  {
+   "label": "transact: zero state root",
+   "expect": "PoolVault_UnknownStateRoot",
+   "to": "0x09b94d3127019298757A6ceeB7911922085f7C01",
+   "from": "0x000000000000000000000000000000000000dEaD",
+   "value": "0x0",
+   "block": "0xb8d6e5",
+   "state_override": null,
+   "calldata_keccak": "0xb379b98670815dda11b41f45f13f5d79299f8ba0d68b31345bffe4554fa0cd3b",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0xaece4b7d"
+    }
+   }
+  },
+  {
+   "label": "transact: unknown keystore root",
+   "expect": "PoolVault_UnknownKeystoreRoot",
+   "to": "0x09b94d3127019298757A6ceeB7911922085f7C01",
+   "from": "0x000000000000000000000000000000000000dEaD",
+   "value": "0x0",
+   "block": "0xb8d6e5",
+   "state_override": null,
+   "calldata_keccak": "0x22d4f5284bdf488719471352d78250fdcc1e1bf52b002ff266b7e371133ed424",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0x67837531"
+    }
+   }
+  },
+  {
+   "label": "transact: ASP root != latestASPRoot",
+   "expect": "PoolVault_InvalidASPRoot",
+   "to": "0x09b94d3127019298757A6ceeB7911922085f7C01",
+   "from": "0x000000000000000000000000000000000000dEaD",
+   "value": "0x0",
+   "block": "0xb8d6e5",
+   "state_override": null,
+   "calldata_keccak": "0xa837ea2ce51970cba68992bf5e042f3bdad377c239770ee6d930990cdf2dcba1",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0xbc158616"
+    }
+   }
+  },
+  {
+   "label": "transact: no verifier for 6x1",
+   "expect": "TransactVerifierRouter_UnsupportedCircuitConfiguration(6,1)",
+   "to": "0x09b94d3127019298757A6ceeB7911922085f7C01",
+   "from": "0x000000000000000000000000000000000000dEaD",
+   "value": "0x0",
+   "block": "0xb8d6e5",
+   "state_override": null,
+   "calldata_keccak": "0x33eca609146c644a1914f1530dcdab8dce33eb2aec643e4a17e76d1849e0012c",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted: \u001d1q9\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0006\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0001",
+     "data": "0x1d31713900000000000000000000000000000000000000000000000000000000000000060000000000000000000000000000000000000000000000000000000000000001"
+    }
+   }
+  },
+  {
+   "label": "transact: no verifier for 1x0",
+   "expect": "TransactVerifierRouter_UnsupportedCircuitConfiguration(1,0)",
+   "to": "0x09b94d3127019298757A6ceeB7911922085f7C01",
+   "from": "0x000000000000000000000000000000000000dEaD",
+   "value": "0x0",
+   "block": "0xb8d6e5",
+   "state_override": null,
+   "calldata_keccak": "0x0394e0e82538b4eb533c4721caa8557816fc2309cb92108e2ab1c93e0b158227",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted: \u001d1q9\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0001\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+     "data": "0x1d31713900000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000"
+    }
+   }
+  },
+  {
+   "label": "transact: junk 1x1 proof",
+   "expect": "PoolVault_InvalidTransactProof",
+   "to": "0x09b94d3127019298757A6ceeB7911922085f7C01",
+   "from": "0x000000000000000000000000000000000000dEaD",
+   "value": "0x0",
+   "block": "0xb8d6e5",
+   "state_override": null,
+   "calldata_keccak": "0x9300b76e0d0ac7389ee1ef048d18aa7620304c10fc229254bf3a8b3221f8d5af",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0x7c9a7f95"
+    }
+   }
+  },
+  {
+   "label": "transact: tokenIdOut = 2^160",
+   "expect": "ProofLib_TokenIdNotCanonical(2^160)",
+   "to": "0x09b94d3127019298757A6ceeB7911922085f7C01",
+   "from": "0x000000000000000000000000000000000000dEaD",
+   "value": "0x0",
+   "block": "0xb8d6e5",
+   "state_override": null,
+   "calldata_keccak": "0x974cb456d3b60000baf100c845bc16e21ee6094adb3b5a3f1dc18752d01052b3",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted: \u0011)q'\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0001\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+     "data": "0x112971270000000000000000000000010000000000000000000000000000000000000000"
+    }
+   }
+  },
+  {
+   "label": "transact: pool paused (state override)",
+   "expect": "EnforcedPause",
+   "to": "0x09b94d3127019298757A6ceeB7911922085f7C01",
+   "from": "0x000000000000000000000000000000000000dEaD",
+   "value": "0x0",
+   "block": "0xb8d6e5",
+   "state_override": "PoolVault paused (OZ Pausable ERC-7201 slot = 1)",
+   "calldata_keccak": "0x9300b76e0d0ac7389ee1ef048d18aa7620304c10fc229254bf3a8b3221f8d5af",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0xd93c0665"
+    }
+   }
+  },
+  {
+   "label": "relay: amountOut = 0",
+   "expect": "PrivacyPoolRelay_ZeroWithdrawal",
+   "to": "0x7430cc030d7eb8c83e76cd983996982c8c054204",
+   "from": "0x000000000000000000000000000000000000dEaD",
+   "value": "0x0",
+   "block": "0xb8d6e5",
+   "state_override": null,
+   "calldata_keccak": "0x7891a94461f83dbb97ad8b7aa0066ff01d9c053f840b4069aea3898ca7da69d4",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0x89e74081"
+    }
+   }
+  },
+  {
+   "label": "relay: zero payout recipient",
+   "expect": "PrivacyPoolRelay_ZeroRecipient",
+   "to": "0x7430cc030d7eb8c83e76cd983996982c8c054204",
+   "from": "0x000000000000000000000000000000000000dEaD",
+   "value": "0x0",
+   "block": "0xb8d6e5",
+   "state_override": null,
+   "calldata_keccak": "0x62cc130b94e32ed1aeee3381dc0687318d55d5346b409081868acc4214eda631",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0x02cc0c04"
+    }
+   }
+  },
+  {
+   "label": "relay: msg.value != nativeGas",
+   "expect": "PrivacyPoolRelay_NativeGasMismatch",
+   "to": "0x7430cc030d7eb8c83e76cd983996982c8c054204",
+   "from": "0x000000000000000000000000000000000000dEaD",
+   "value": "0x1",
+   "block": "0xb8d6e5",
+   "state_override": null,
+   "calldata_keccak": "0x07967f4dc9110cddd4ebae7c0effbfd2d032444c77845493216bfe39dd8feee7",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0x3790ec3d"
+    }
+   }
+  },
+  {
+   "label": "relay: fee > amountOut",
+   "expect": "PrivacyPoolRelay_FeeExceedsWithdrawal",
+   "to": "0x7430cc030d7eb8c83e76cd983996982c8c054204",
+   "from": "0x000000000000000000000000000000000000dEaD",
+   "value": "0x0",
+   "block": "0xb8d6e5",
+   "state_override": null,
+   "calldata_keccak": "0x3de97a63e376e81253b317ed95e8f5b8706a732102921cf67a0ad4547f2b6ee8",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0x08bd4a2b"
+    }
+   }
+  },
+  {
+   "label": "relay: PoolVault error bubbles (junk proof)",
+   "expect": "PoolVault_InvalidTransactProof",
+   "to": "0x7430cc030d7eb8c83e76cd983996982c8c054204",
+   "from": "0x000000000000000000000000000000000000dEaD",
+   "value": "0x0",
+   "block": "0xb8d6e5",
+   "state_override": null,
+   "calldata_keccak": "0x07967f4dc9110cddd4ebae7c0effbfd2d032444c77845493216bfe39dd8feee7",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0x7c9a7f95"
+    }
+   }
+  },
+  {
+   "label": "relay: ASP root moved (bubbled)",
+   "expect": "PoolVault_InvalidASPRoot",
+   "to": "0x7430cc030d7eb8c83e76cd983996982c8c054204",
+   "from": "0x000000000000000000000000000000000000dEaD",
+   "value": "0x0",
+   "block": "0xb8d6e5",
+   "state_override": null,
+   "calldata_keccak": "0x2d6e236314b91a43c6989d5f2989dd9d6f61a1ef91e076909089121681d12630",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0xbc158616"
+    }
+   }
+  },
+  {
+   "label": "relayBatch: empty",
+   "expect": "PrivacyPoolRelay_EmptyBatch",
+   "to": "0x7430cc030d7eb8c83e76cd983996982c8c054204",
+   "from": "0x000000000000000000000000000000000000dEaD",
+   "value": "0x0",
+   "block": "0xb8d6e5",
+   "state_override": null,
+   "calldata_keccak": "0xc733148e0f7c5de5126ee171f681bd27c538b5fd4fe567d9df56411d1e0935d8",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0xe3196ff2"
+    }
+   }
+  },
+  {
+   "label": "relayBatch: 11 items (MAX_BATCH 10)",
+   "expect": "PrivacyPoolRelay_BatchTooLarge",
+   "to": "0x7430cc030d7eb8c83e76cd983996982c8c054204",
+   "from": "0x000000000000000000000000000000000000dEaD",
+   "value": "0x0",
+   "block": "0xb8d6e5",
+   "state_override": null,
+   "calldata_keccak": "0x55620181814a8b3ea910e0ea8bdc36505c279b1a0b8f3d1e33de9e9e9a2a0168",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0xec225273"
+    }
+   }
+  },
+  {
+   "label": "relayBatch: params length mismatch",
+   "expect": "PrivacyPoolRelay_BatchLengthMismatch",
+   "to": "0x7430cc030d7eb8c83e76cd983996982c8c054204",
+   "from": "0x000000000000000000000000000000000000dEaD",
+   "value": "0x0",
+   "block": "0xb8d6e5",
+   "state_override": null,
+   "calldata_keccak": "0xaee7da9d604aa35a96215e6c8ab3ce8863d37f3413b7f8ae8bbe810a8f13ad8b",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0x56eed43a"
+    }
+   }
+  },
+  {
+   "label": "deposit (native): original at parent block",
+   "expect": "success",
+   "to": "0xEB3e3961008952348445513e418ad6F43C23ca9a",
+   "from": "0xc9f0edcea7d0962ab98ee95acc561b3f07a9a1b6",
+   "value": "0x38d7ea4c68000",
+   "block": "0xb8c6d2",
+   "state_override": null,
+   "calldata_keccak": "0x580a0be25d3b61d920866127c475bdea2cc9c91ee0239d6c4e04e8a51b5fddca",
+   "response": {
+    "result": "0x"
+   }
+  },
+  {
+   "label": "deposit (native): resend after it landed",
+   "expect": "PoolVault_CommitmentAlreadyUsed",
+   "to": "0xEB3e3961008952348445513e418ad6F43C23ca9a",
+   "from": "0xc9f0edcea7d0962ab98ee95acc561b3f07a9a1b6",
+   "value": "0x38d7ea4c68000",
+   "block": "0xb8d6e5",
+   "state_override": null,
+   "calldata_keccak": "0x580a0be25d3b61d920866127c475bdea2cc9c91ee0239d6c4e04e8a51b5fddca",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0xd5c4014d"
+    }
+   }
+  },
+  {
+   "label": "deposit (native): noteData.hint changed after proving",
+   "expect": "PoolVault_ProofContextMismatch",
+   "to": "0xEB3e3961008952348445513e418ad6F43C23ca9a",
+   "from": "0xc9f0edcea7d0962ab98ee95acc561b3f07a9a1b6",
+   "value": "0x38d7ea4c68000",
+   "block": "0xb8c6d2",
+   "state_override": null,
+   "calldata_keccak": "0x92bea0f78cf0c8c72574e3ad6d5ff4f85844a790fa0aececa7e79064dc4eca69",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0x59dfbba8"
+    }
+   }
+  },
+  {
+   "label": "deposit (native): context signal altered",
+   "expect": "PoolVault_InvalidDepositProof",
+   "to": "0xEB3e3961008952348445513e418ad6F43C23ca9a",
+   "from": "0xc9f0edcea7d0962ab98ee95acc561b3f07a9a1b6",
+   "value": "0x38d7ea4c68000",
+   "block": "0xb8c6d2",
+   "state_override": null,
+   "calldata_keccak": "0x3557434995e2c96e3e8fc609c53e57e329e3f60c52159c29b0b8bb17854e2f52",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0x08bf478d"
+    }
+   }
+  },
+  {
+   "label": "deposit (native): msg.value != value + fee",
+   "expect": "Entrypoint_InvalidETHAmount",
+   "to": "0xEB3e3961008952348445513e418ad6F43C23ca9a",
+   "from": "0xc9f0edcea7d0962ab98ee95acc561b3f07a9a1b6",
+   "value": "0x38d7ea4c68001",
+   "block": "0xb8c6d2",
+   "state_override": null,
+   "calldata_keccak": "0x580a0be25d3b61d920866127c475bdea2cc9c91ee0239d6c4e04e8a51b5fddca",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0xadd8ac22"
+    }
+   }
+  },
+  {
+   "label": "deposit (native): below minimum (value 0)",
+   "expect": "Entrypoint_BelowMinAmount",
+   "to": "0xEB3e3961008952348445513e418ad6F43C23ca9a",
+   "from": "0xc9f0edcea7d0962ab98ee95acc561b3f07a9a1b6",
+   "value": "0x0",
+   "block": "0xb8c6d2",
+   "state_override": null,
+   "calldata_keccak": "0xffd093b4e8aceceb5a6df7c21fdebe84b4decfe0164d6856f2cd9a46ebe93290",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0x1be82a3e"
+    }
+   }
+  },
+  {
+   "label": "deposit (native): pool paused (state override)",
+   "expect": "EnforcedPause",
+   "to": "0xEB3e3961008952348445513e418ad6F43C23ca9a",
+   "from": "0xc9f0edcea7d0962ab98ee95acc561b3f07a9a1b6",
+   "value": "0x38d7ea4c68000",
+   "block": "0xb8c6d2",
+   "state_override": "PoolVault paused (OZ Pausable ERC-7201 slot = 1)",
+   "calldata_keccak": "0x580a0be25d3b61d920866127c475bdea2cc9c91ee0239d6c4e04e8a51b5fddca",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0xd93c0665"
+    }
+   }
+  },
+  {
+   "label": "PoolVault.deposit called directly (no DEPOSITOR_ROLE)",
+   "expect": "Permissioned_NotAuthorized",
+   "to": "0x09b94d3127019298757A6ceeB7911922085f7C01",
+   "from": "0x000000000000000000000000000000000000dEaD",
+   "value": "0x38d7ea4c68000",
+   "block": "0xb8c6d2",
+   "state_override": null,
+   "calldata_keccak": "0x9508017e23cb816f1f8f963e72030586368c723280b991c80d46def95c6bd514",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0x4259e7de"
+    }
+   }
+  },
+  {
+   "label": "deposit (USDC): sender without allowance",
+   "expect": "TransferFromFailed",
+   "to": "0xEB3e3961008952348445513e418ad6F43C23ca9a",
+   "from": "0x000000000000000000000000000000000000dEaD",
+   "value": "0x0",
+   "block": "0xb68e6c",
+   "state_override": null,
+   "calldata_keccak": "0xf79e4eceeb09d499ae8b39337306e5e2383e13b218e52c8a58dac5603a63b86f",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0x7939f424"
+    }
+   }
+  },
+  {
+   "label": "deposit (USDC): msg.value = 1",
+   "expect": "Entrypoint_UnexpectedETHAmount",
+   "to": "0xEB3e3961008952348445513e418ad6F43C23ca9a",
+   "from": "0xdccd9a4c99293ddcc1346f1c5fdcf25f9565ba5b",
+   "value": "0x1",
+   "block": "0xb68e6c",
+   "state_override": null,
+   "calldata_keccak": "0xf79e4eceeb09d499ae8b39337306e5e2383e13b218e52c8a58dac5603a63b86f",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0xf22e12e2"
+    }
+   }
+  },
+  {
+   "label": "deposit (USDC): asset not enabled (tokenId = 0xdead)",
+   "expect": "Entrypoint_AssetNotEnabled",
+   "to": "0xEB3e3961008952348445513e418ad6F43C23ca9a",
+   "from": "0xdccd9a4c99293ddcc1346f1c5fdcf25f9565ba5b",
+   "value": "0x0",
+   "block": "0xb68e6c",
+   "state_override": null,
+   "calldata_keccak": "0x3e588bca01338d77c6122e639d6fb843887a0aec8838ae21615c771dfca98529",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0xa725f4dd"
+    }
+   }
+  },
+  {
+   "label": "ragequit: original from owner at parent",
+   "expect": "success",
+   "to": "0x09b94d3127019298757A6ceeB7911922085f7C01",
+   "from": "0xf114ddef5d59c74ac07664439fcdda006be7f552",
+   "value": "0x0",
+   "block": "0xb72e57",
+   "state_override": null,
+   "calldata_keccak": "0x0e0e1a842e106436d6851779266fceb3cc8a7db57f260d1c23c97cbb852b44fb",
+   "response": {
+    "result": "0x"
+   }
+  },
+  {
+   "label": "ragequit: from another address",
+   "expect": "PoolVault_InvalidOwnerAddress",
+   "to": "0x09b94d3127019298757A6ceeB7911922085f7C01",
+   "from": "0x000000000000000000000000000000000000dEaD",
+   "value": "0x0",
+   "block": "0xb72e57",
+   "state_override": null,
+   "calldata_keccak": "0x0e0e1a842e106436d6851779266fceb3cc8a7db57f260d1c23c97cbb852b44fb",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0x7db3fe30"
+    }
+   }
+  },
+  {
+   "label": "ragequit: msg.value = 1 (nonpayable)",
+   "expect": "empty revert",
+   "to": "0x09b94d3127019298757A6ceeB7911922085f7C01",
+   "from": "0xf114ddef5d59c74ac07664439fcdda006be7f552",
+   "value": "0x1",
+   "block": "0xb72e57",
+   "state_override": null,
+   "calldata_keccak": "0x0e0e1a842e106436d6851779266fceb3cc8a7db57f260d1c23c97cbb852b44fb",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0x"
+    }
+   }
+  },
+  {
+   "label": "ragequit: value signal 0",
+   "expect": "PoolVault_ZeroValueRagequit",
+   "to": "0x09b94d3127019298757A6ceeB7911922085f7C01",
+   "from": "0xf114ddef5d59c74ac07664439fcdda006be7f552",
+   "value": "0x0",
+   "block": "0xb72e57",
+   "state_override": null,
+   "calldata_keccak": "0x862beb6c298c23a9efccce8790c37960e1aa759a5532b490ce44dd7da2ae3702",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0x70a5f342"
+    }
+   }
+  },
+  {
+   "label": "ragequit: commitment signal altered",
+   "expect": "PoolVault_CommitmentNotFound",
+   "to": "0x09b94d3127019298757A6ceeB7911922085f7C01",
+   "from": "0xf114ddef5d59c74ac07664439fcdda006be7f552",
+   "value": "0x0",
+   "block": "0xb72e57",
+   "state_override": null,
+   "calldata_keccak": "0x04d8df58c6353d8cc882398f428a29b0c6ca569044c29f4e8521270bf3a2b5af",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0x5f1ecd03"
+    }
+   }
+  },
+  {
+   "label": "ragequit: keystore root altered",
+   "expect": "PoolVault_UnknownKeystoreRoot",
+   "to": "0x09b94d3127019298757A6ceeB7911922085f7C01",
+   "from": "0xf114ddef5d59c74ac07664439fcdda006be7f552",
+   "value": "0x0",
+   "block": "0xb72e57",
+   "state_override": null,
+   "calldata_keccak": "0xa1fb9bbde773c0085ca6f62c4a2f165f89013a97ab0e1b364bafc2d4099a19c3",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0x67837531"
+    }
+   }
+  },
+  {
+   "label": "ragequit: label altered (proof fails)",
+   "expect": "PoolVault_InvalidRagequitProof",
+   "to": "0x09b94d3127019298757A6ceeB7911922085f7C01",
+   "from": "0xf114ddef5d59c74ac07664439fcdda006be7f552",
+   "value": "0x0",
+   "block": "0xb72e57",
+   "state_override": null,
+   "calldata_keccak": "0xb3b2848dafbb17d6a6a231f5cf52e93d9159792d857ae70d5d6be70f8dcb45ce",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0xfdd2f81e"
+    }
+   }
+  },
+  {
+   "label": "ragequit: resend after it landed",
+   "expect": "PoolVault_NullifierAlreadySpent",
+   "to": "0x09b94d3127019298757A6ceeB7911922085f7C01",
+   "from": "0xf114ddef5d59c74ac07664439fcdda006be7f552",
+   "value": "0x0",
+   "block": "0xb8d6e5",
+   "state_override": null,
+   "calldata_keccak": "0x0e0e1a842e106436d6851779266fceb3cc8a7db57f260d1c23c97cbb852b44fb",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0x66f527f1"
+    }
+   }
+  },
+  {
+   "label": "ragequit: pool paused (state override) still succeeds",
+   "expect": "success",
+   "to": "0x09b94d3127019298757A6ceeB7911922085f7C01",
+   "from": "0xf114ddef5d59c74ac07664439fcdda006be7f552",
+   "value": "0x0",
+   "block": "0xb72e57",
+   "state_override": "PoolVault paused (OZ Pausable ERC-7201 slot = 1)",
+   "calldata_keccak": "0x0e0e1a842e106436d6851779266fceb3cc8a7db57f260d1c23c97cbb852b44fb",
+   "response": {
+    "result": "0x"
+   }
+  },
+  {
+   "label": "rotation: original at parent",
+   "expect": "success",
+   "to": "0x6d264aCb9C3A7A3105c29470AfE2F5F1EC203C73",
+   "from": "0xbbac37f2af8a6db2f6b18f2f820d834003a0bfdb",
+   "value": "0x0",
+   "block": "0xb226de",
+   "state_override": null,
+   "calldata_keccak": "0x843fe294e481d5d7cdaa5117bcfddfdc1bf2a3327e8279d4161924a27d058eff",
+   "response": {
+    "result": "0x"
+   }
+  },
+  {
+   "label": "rotation: resend after it landed",
+   "expect": "LeafDoesNotExist",
+   "to": "0x6d264aCb9C3A7A3105c29470AfE2F5F1EC203C73",
+   "from": "0xbbac37f2af8a6db2f6b18f2f820d834003a0bfdb",
+   "value": "0x0",
+   "block": "0xb226df",
+   "state_override": null,
+   "calldata_keccak": "0x843fe294e481d5d7cdaa5117bcfddfdc1bf2a3327e8279d4161924a27d058eff",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted: r\u0004ul",
+     "data": "0x7204756c"
+    }
+   }
+  },
+  {
+   "label": "rotation: new digest == current",
+   "expect": "LeafAlreadyExists",
+   "to": "0x6d264aCb9C3A7A3105c29470AfE2F5F1EC203C73",
+   "from": "0xbbac37f2af8a6db2f6b18f2f820d834003a0bfdb",
+   "value": "0x0",
+   "block": "0xb226df",
+   "state_override": null,
+   "calldata_keccak": "0xe21f203d814984db0c40e57cc19612c8551fd236a81fba962f62df793f3205ea",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0x258a195a"
+    }
+   }
+  },
+  {
+   "label": "rotation: stale sibling nodes",
+   "expect": "WrongSiblingNodes",
+   "to": "0x6d264aCb9C3A7A3105c29470AfE2F5F1EC203C73",
+   "from": "0xbbac37f2af8a6db2f6b18f2f820d834003a0bfdb",
+   "value": "0x0",
+   "block": "0xb226df",
+   "state_override": null,
+   "calldata_keccak": "0xd1e5c5ccdcdf7eefd78af96cdc41237e3c90f133686ed4fd916078857017e57b",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0x3fa930c6"
+    }
+   }
+  },
+  {
+   "label": "rotation: unregistered sender",
+   "expect": "Keystore_AuthPolicyNotSet",
+   "to": "0x6d264aCb9C3A7A3105c29470AfE2F5F1EC203C73",
+   "from": "0x000000000000000000000000000000000000dEaD",
+   "value": "0x0",
+   "block": "0xb226df",
+   "state_override": null,
+   "calldata_keccak": "0x4bdd5a1231929e6617888e9c044a0f3dd7bf3f67af0422a2645c6e1c6df2657f",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0xe2e716bd"
+    }
+   }
+  },
+  {
+   "label": "registration: account already registered",
+   "expect": "Keystore_AuthPolicyAlreadySet",
+   "to": "0x6d264aCb9C3A7A3105c29470AfE2F5F1EC203C73",
+   "from": "0xbbac37f2af8a6db2f6b18f2f820d834003a0bfdb",
+   "value": "0x0",
+   "block": "0xb8d6e5",
+   "state_override": null,
+   "calldata_keccak": "0x61104aed8ca8da6d43b3121ab527768a17c122953a21c649a97a6669023a409c",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted: pԊU",
+     "data": "0x70d48a55"
+    }
+   }
+  },
+  {
+   "label": "registration: nullifying-key hash 0",
+   "expect": "Keystore_InvalidNullifyingKeyHash",
+   "to": "0x6d264aCb9C3A7A3105c29470AfE2F5F1EC203C73",
+   "from": "0x000000000000000000000000000000000000dEaD",
+   "value": "0x0",
+   "block": "0xb8d6e5",
+   "state_override": null,
+   "calldata_keccak": "0x276ae1eb2e97929a1d1ad7607c307f0241707a471b6ea89cd37c796ea605025b",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0xbde6fb2a"
+    }
+   }
+  },
+  {
+   "label": "registration: digest >= p",
+   "expect": "Keystore_OutOfScalarField",
+   "to": "0x6d264aCb9C3A7A3105c29470AfE2F5F1EC203C73",
+   "from": "0x000000000000000000000000000000000000dEaD",
+   "value": "0x0",
+   "block": "0xb8d6e5",
+   "state_override": null,
+   "calldata_keccak": "0x32f94ea990b211f5240b50dcc31ca544f3be32f89ccb4c4930aa835d5e090377",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0x8379dcb3"
+    }
+   }
+  },
+  {
+   "label": "setAuthPolicyWithSig on the v9 Keystore (not deployed)",
+   "expect": "empty revert",
+   "to": "0x6d264aCb9C3A7A3105c29470AfE2F5F1EC203C73",
+   "from": "0x000000000000000000000000000000000000dEaD",
+   "value": "0x0",
+   "block": "0xb8d6e5",
+   "state_override": null,
+   "calldata_keccak": "0x01cb022567602f542d4a2939fe278ea13cd35e3f1708289a4ed9cec72117c055",
+   "response": {
+    "error": {
+     "code": 3,
+     "message": "execution reverted",
+     "data": "0x"
+    }
+   }
+  }
+ ]
+}

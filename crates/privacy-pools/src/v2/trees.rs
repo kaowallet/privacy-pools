@@ -3,8 +3,10 @@
 //! Both are canonical LeanIMTs (verified against every root of the Sepolia v9
 //! deployment). Each event carries the post-operation root, so applying one
 //! checks the index and the root and fails loudly on any mismatch — logs from
-//! an untrusted source cannot silently corrupt a tree. After an error the tree
-//! is no longer usable: discard it and rescan. Anchor the final roots on-chain
+//! an untrusted source cannot silently corrupt a tree. A rejected keystore
+//! event leaves the keystore tree unchanged; after a state-tree error the
+//! state tree is no longer usable (it is too large to copy per event):
+//! discard it and rescan. Anchor the final roots on-chain
 //! with the `onchain` syncer's root checks.
 //!
 //! - **State tree** (`PoolVault`): every deposit, transact and ragequit emits one
@@ -93,8 +95,12 @@ impl KeystoreTree {
                 self.size()
             )));
         }
-        self.tree.insert(leaf)?;
-        check_root(&self.tree, root, "keystore")
+        // Commit only a root-checked tree: a rejected event leaves it as it was.
+        let mut next = self.tree.clone();
+        next.insert(leaf)?;
+        check_root(&next, root, "keystore")?;
+        self.tree = next;
+        Ok(())
     }
 
     /// Apply a `LeafUpdated(leaf, root, index)` event (a key rotation).
@@ -108,8 +114,11 @@ impl KeystoreTree {
                     self.size()
                 ))
             })?;
-        self.tree.update(position, leaf)?;
-        check_root(&self.tree, root, "keystore")
+        let mut next = self.tree.clone();
+        next.update(position, leaf)?;
+        check_root(&next, root, "keystore")?;
+        self.tree = next;
+        Ok(())
     }
 
     pub fn size(&self) -> usize {
@@ -125,6 +134,41 @@ impl KeystoreTree {
     pub fn tree(&self) -> &LeanImt {
         &self.tree
     }
+
+    /// Position of `leaf` (an account's leaf appears at most once).
+    pub fn position(&self, leaf: Field) -> Option<usize> {
+        self.tree.leaves().iter().position(|&l| l == leaf)
+    }
+
+    /// The tree as it will be once `leaf` is registered (`registerAndRelay`
+    /// proves against this predicted root). `max_size` is
+    /// `Keystore.maxKeystoreTreeSize()`; the circuit caps it at
+    /// 2^[`KEYSTORE_MAX_DEPTH`](super::KEYSTORE_MAX_DEPTH) too. Fails if the
+    /// leaf is already present or the tree is full. The prediction holds only
+    /// while no other keystore leaf changes before inclusion.
+    pub fn with_pending_registration(&self, leaf: Field, max_size: u64) -> Result<LeanImt> {
+        if self.position(leaf).is_some() {
+            return Err(Error::Input("keystore leaf is already registered".into()));
+        }
+        let cap = keystore_capacity(max_size);
+        if self.size() as u64 + 1 > cap {
+            return Err(Error::Input(format!(
+                "keystore tree is full ({} of {cap} leaves)",
+                self.size()
+            )));
+        }
+        let mut tree = self.tree.clone();
+        tree.insert(leaf)?;
+        Ok(tree)
+    }
+}
+
+/// How many accounts the keystore can hold: `Keystore.maxKeystoreTreeSize()`,
+/// capped at 2^[`KEYSTORE_MAX_DEPTH`](super::KEYSTORE_MAX_DEPTH) leaves (the
+/// deepest tree the circuits can prove membership in). The single source of
+/// this rule for every capacity check.
+pub fn keystore_capacity(max_keystore_tree_size: u64) -> u64 {
+    max_keystore_tree_size.min(1 << super::KEYSTORE_MAX_DEPTH)
 }
 
 /// The ASP association set from leaves served off-chain (HTTP or IPFS),
