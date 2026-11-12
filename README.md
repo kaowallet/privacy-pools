@@ -293,7 +293,13 @@ The rest of the v2 surface, all byte-compatible with
   `state_activity(&tree)` ties each deposit, transact and ragequit to the
   leaves it inserted. Logs may come from any source: take the head from, and
   verify through, a trusted (helios) provider, and an invented note, a hidden
-  spend or a forged timestamp fails instead of reaching the wallet.
+  spend or a forged timestamp fails instead of reaching the wallet. A chunk
+  the provider caps by range or result size is split in half. A provider
+  that is rate-limiting or out of quota (`v2::is_throttled`) fails the scan at
+  once, because splitting would only multiply the refused requests. For
+  retries in the provider, `v2::ThrottleRetryPolicy` (for alloy's
+  `RetryBackoffLayer`) retries only rate limits. Alloy's default policy also
+  retries Infura's result cap, which only a split fixes.
 - **Discovery** (`keys-v2`): `seal` / `open` the note ciphertexts (X25519 +
   XChaCha20-Poly1305 + RLP), `discover` an account's notes by trial decryption
   over the anchored activity, and `asp_ciphertext` for deposits.
@@ -370,7 +376,10 @@ embeds the ceremony keys this crate proves with (they use pre-ceremony keys).
 every circuit there, so the `Syncer::check_verifier` gate refuses each
 deposit, transact and ragequit with `FlowError::VerifierKeyMismatch` before a
 proof is built. The proof-bearing flows run only on a ceremony-key deployment,
-such as the local anvil harness in `validation/anvil-lifecycle-v2`.
+such as the local anvil harness in `validation/anvil-lifecycle-v2`. That
+harness also runs them on a fork of Sepolia v9 whose verifiers alone are
+swapped for ceremony-key code, so the rest of the live deployment accepts the
+crate's proofs and transactions.
 
 Only deposit, ragequit and transact_1x1 are bundled. A withdrawal from a
 single note fits transact_1x1, but every transfer creates a change note and a
@@ -408,11 +417,24 @@ reference implementations:
   `tests/v2_flow_*.rs` suites check `v2::flow` against
   (`tests/fixtures/v2/flow/`). One more, `gates_rpc_probes.ts`, records
   read-only Sepolia v9 calls and reverts for the gates and journal tests.
-- **`validation/sepolia-sync/`** — read-only run of the v2 sync stack against
-  the live Sepolia v9 deployment: full and incremental scans, both trees
-  rebuilt and anchored on-chain, every pool operation anchored to its leaves,
-  samples against `commitments()` / `spentNullifiers()`, and the discovery
-  attacks anchoring stops (`just sepolia-sync`).
+- **`validation/sepolia-sync/`** — a read-only run of the v2 sync stack and
+  `v2::flow` against the live Sepolia v9 deployment (`just sepolia-sync`).
+  - **Sync stack:**
+    - full and incremental scans;
+    - both trees rebuilt and anchored on-chain, with every pool operation
+      anchored to its leaves;
+    - samples against `commitments()` / `spentNullifiers()`;
+    - the discovery attacks that anchoring stops.
+  - **Flow layer:** each crate answer is compared with an independent read:
+    - the gates, each with an `eth_call` state-override positive control;
+    - foreign-key detection on real registrations;
+    - the live association set verified against its root;
+    - the deposit, spend and relay receipt matchers;
+    - revert decoding;
+    - note statuses;
+    - byte-exact re-encoding of live calldata.
+  - **Read-only:** the transport refuses any JSON-RPC method that is not a
+    read.
 - **`validation/anvil/`** — a Rust-generated proof is verified by the actual
   snarkjs `WithdrawalVerifier.sol` on a local anvil node: valid → `true`,
   tampered → `false`. So the proof + Solidity calldata are on-chain compatible.
@@ -431,6 +453,13 @@ reference implementations:
   relayed withdrawals, relayed and self-submitted transfers, rotation,
   ragequit while paused, journal reconciliation, reorg recovery, consolidation
   (`just lifecycle-v2`; offline harness tests: `just test-lifecycle-v2`).
+  The **Sepolia fork** (`just fork-lifecycle-v2`) runs the same flows against
+  the real Sepolia v9 contracts and state on an anvil fork. Only the 27
+  verifiers' code is swapped for the ceremony verifiers. The fork's
+  registration, deposits, scan of the real trees, ASP publication, relayed
+  withdrawal through the live relay, transfer, rotation and ragequit all pass.
+  A closing audit checks that every value the run read equals Sepolia's,
+  except the cheats the harness recorded. Sepolia itself is only read.
 
 See [validation/README.md](validation/README.md).
 

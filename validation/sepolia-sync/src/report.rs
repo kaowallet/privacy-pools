@@ -1,4 +1,6 @@
-//! PASS/FAIL bookkeeping, timings, and a JSON-RPC request counter.
+//! PASS/FAIL bookkeeping, timings, and a JSON-RPC request counter that is
+//! also the read-only guard: a method outside [`READ_METHODS`] is refused at
+//! the transport and never reaches the RPC.
 
 use std::collections::BTreeMap;
 use std::fmt::Debug;
@@ -7,7 +9,7 @@ use std::task::{Context, Poll};
 use std::time::Duration;
 
 use alloy::rpc::json_rpc::{RequestPacket, ResponsePacket};
-use alloy::transports::{TransportError, TransportFut};
+use alloy::transports::{TransportError, TransportErrorKind, TransportFut};
 
 pub struct Row {
     pub section: String,
@@ -101,7 +103,27 @@ fn clip(s: &str, max: usize) -> String {
     }
 }
 
-// --- JSON-RPC request counter ------------------------------------------------------
+// --- JSON-RPC request counter + read-only guard --------------------------------------
+
+/// The only JSON-RPC methods this harness (and every crate call it makes)
+/// may send. Anything else — `eth_sendRawTransaction`, `eth_sendTransaction`,
+/// `eth_sign*`, `personal_*`, … — is refused by [`CountService`] before the
+/// HTTP transport.
+pub const READ_METHODS: [&str; 10] = [
+    "eth_chainId",
+    "eth_blockNumber",
+    "eth_getBlockByNumber",
+    "eth_getLogs",
+    "eth_call",
+    "eth_getCode",
+    "eth_getStorageAt",
+    "eth_getBalance",
+    "eth_getTransactionByHash",
+    "eth_getTransactionReceipt",
+];
+
+/// Prefix of the counter entry for a refused (never sent) request.
+pub const REFUSED: &str = "REFUSED ";
 
 /// Requests per method: (successful responses, error responses or transport
 /// failures). Error responses include reverts and provider caps.
@@ -157,6 +179,22 @@ where
     fn call(&mut self, req: RequestPacket) -> Self::Future {
         let methods: Vec<String> = req.method_names().map(str::to_owned).collect();
         let stats = self.stats.clone();
+        let refused: Vec<String> = methods
+            .iter()
+            .filter(|m| !READ_METHODS.contains(&m.as_str()))
+            .cloned()
+            .collect();
+        if !refused.is_empty() {
+            let mut m = stats.0.lock().expect("stats lock");
+            for method in &refused {
+                m.entry(format!("{REFUSED}{method}")).or_default().1 += 1;
+            }
+            let msg = format!(
+                "read-only harness: refused {} at the transport",
+                refused.join(", ")
+            );
+            return Box::pin(async move { Err(TransportErrorKind::custom_str(&msg)) });
+        }
         let fut = self.inner.call(req);
         Box::pin(async move {
             let res = fut.await;
@@ -173,4 +211,75 @@ where
             res
         })
     }
+}
+
+/// Offline self-test of the guard: a [`CountService`] over an inner service
+/// that records whether it was reached. Write methods must be refused
+/// without reaching it; a read must pass through. No network.
+pub async fn guard_self_test() -> Result<(), String> {
+    use alloy::rpc::json_rpc::{Id, Request, Response, ResponsePayload};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use tower::Service;
+
+    let reached = Arc::new(AtomicUsize::new(0));
+    let r = reached.clone();
+    let inner = tower::service_fn(move |req: RequestPacket| {
+        r.fetch_add(1, Ordering::SeqCst);
+        let id = match &req {
+            RequestPacket::Single(s) => s.id().clone(),
+            RequestPacket::Batch(_) => Id::None,
+        };
+        async move {
+            let ok = serde_json::value::to_raw_value(&"0x1").expect("raw value");
+            Ok::<_, TransportError>(ResponsePacket::Single(Response {
+                id,
+                payload: ResponsePayload::Success(ok),
+            }))
+        }
+    });
+    let stats = RpcStats::default();
+    let mut svc = CountService {
+        inner,
+        stats: stats.clone(),
+    };
+    let packet = |method: &'static str, params: serde_json::Value| -> RequestPacket {
+        RequestPacket::Single(
+            Request::new(method, Id::Number(1), params)
+                .serialize()
+                .expect("serialize"),
+        )
+    };
+    let writes = [
+        ("eth_sendRawTransaction", serde_json::json!(["0x00"])),
+        ("eth_sendTransaction", serde_json::json!([{}])),
+        ("eth_sign", serde_json::json!([])),
+        ("eth_signTransaction", serde_json::json!([{}])),
+        ("personal_sign", serde_json::json!([])),
+        ("eth_estimateGas", serde_json::json!([{}])),
+    ];
+    for (method, params) in writes {
+        if svc.call(packet(method, params)).await.is_ok() {
+            return Err(format!("{method} was not refused"));
+        }
+    }
+    if reached.load(Ordering::SeqCst) != 0 {
+        return Err("a refused request reached the transport".into());
+    }
+    if svc
+        .call(packet("eth_chainId", serde_json::json!([])))
+        .await
+        .is_err()
+        || reached.load(Ordering::SeqCst) != 1
+    {
+        return Err("a read did not pass through".into());
+    }
+    let refused = stats
+        .snapshot()
+        .keys()
+        .filter(|k| k.starts_with(REFUSED))
+        .count();
+    if refused != 6 {
+        return Err(format!("{refused} refusals counted, want 6"));
+    }
+    Ok(())
 }

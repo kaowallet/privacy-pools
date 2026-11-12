@@ -79,14 +79,14 @@ Each generator's header says where its output goes and what it pins. Only
 The checked-in fixtures record their sources, so `cargo test` needs none of
 this.
 
-## sepolia-sync/ — the v2 sync stack vs live Sepolia v9
+## sepolia-sync/ — the v2 sync stack and `v2::flow` vs live Sepolia v9
 
-A read-only run of `v2::Syncer`, `ChainLogs`, `StateTree`, `KeystoreTree` and
-`discover` against the live Sepolia v9 deployment over a real alloy HTTP
-provider:
+A read-only run of `v2::Syncer`, `ChainLogs`, `StateTree`, `KeystoreTree`,
+`discover` and the `v2::flow` layer against the live Sepolia v9 deployment
+over a real alloy HTTP provider. The sync stack (sections 0–8):
 
 1. scan every v2 log from the deploy block to a pinned head (chunked
-   `eth_getLogs`, failing chunks bisected);
+   `eth_getLogs`: range-capped chunks bisected, throttling refused at once);
 2. rebuild both trees, checking every event root, and anchor them with
    `Syncer::verify_trees`;
 3. scan incrementally (`[deploy, mid]` then `[mid+1, head]`) and require the
@@ -97,16 +97,45 @@ provider:
 5. run discovery, including the attacks anchoring stops (an invented
    deposit, a hidden spend), and decode recorded raw logs.
 
+The flow layer (sections 9–14), each crate answer against an independent
+read:
+
+- **gates:** `paused`, `params`, all 27 verifiers refused
+  (`VerifierKeyMismatch`), both relays against their code-hash pins, the
+  keystore's missing relayed registration, `check_proof_roots`. Each live
+  "no" has a positive control: a local overlay swaps in, for example, the
+  ceremony verifier's code, and the crate must then say "yes";
+- **account:** foreign-key detection on 13 real registrations, and a
+  rotation built against the verified keystore tree that succeeds as an
+  `eth_call` from the real account;
+- **association set:** the live set verified against `latestASPRoot`;
+- **deposit:** `validate_deposit` / `match_deposit` / `plan_approvals` on
+  live deposits. The crate's ceremony-key deposit proof is refused by the
+  live verifier, accepted when only that verifier's code is overridden in an
+  `eth_call`, and refused again with a bent proof;
+- **transact / relayer:** `verify_spend` / `verify_relayed` on live spends,
+  and revert probes decoded six ways;
+- **notes:** note statuses on live ragequits.
+
+Every live deposit, transact, relay and ragequit is re-encoded byte-exact by
+`abi::*_calldata`.
+
 ```bash
 just sepolia-sync     # = cd validation/sepolia-sync && cargo run --release
-RPC_URL=https://0xrpc.io/sep CHUNK_SIZE=10000 cargo run --release
-PIN_BLOCK=11984500 cargo run --release       # scan to a fixed block
+RPC_URL=https://… CHUNK_SIZE=10000 cargo run --release   # another Sepolia RPC: full log history (block 10,932,354 on) + eth_call state overrides
+PIN_BLOCK=12118700 cargo run --release       # pin the head (flow sections need ≥ 12,113,700)
+ASP_HTTP=0 cargo run --release               # skip the one GET of the public ASP set
 ```
 
-Needs the network (default RPC: Tenderly's public Sepolia gateway) and uses
-only `eth_chainId`, `eth_blockNumber`, `eth_getBlockByNumber`, `eth_getLogs`
-and `eth_call`. It is a standalone, workspace-excluded crate. Expect
-`PASS — … checks passed`.
+Needs the network (default RPC: Tenderly's public Sepolia gateway). The
+transport refuses every JSON-RPC method outside 10 reads (`eth_chainId`,
+`eth_blockNumber`, `eth_getBlockByNumber`, `eth_getLogs`, `eth_call`,
+`eth_getCode`, `eth_getStorageAt`, `eth_getBalance`,
+`eth_getTransactionByHash`, `eth_getTransactionReceipt`) before it reaches
+the RPC. An offline self-test shows write methods refused, and the last
+section audits that every request sent was a read. It is a standalone,
+workspace-excluded crate. Expect `PASS — … checks passed` (218 checks, about
+2–3 minutes). See [sepolia-sync/README.md](sepolia-sync/README.md).
 
 ## anvil/ — on-chain Solidity verifier check
 
@@ -186,6 +215,28 @@ vkeys and checked against upstream's verifier hashes.
     expected revert is decoded six ways that must agree.
 
   Expect `LIFECYCLE V2 OK`.
+- **Sepolia fork** (`just fork-lifecycle-v2` = `./fork-lifecycle.sh`): the
+  `v2::flow` scenarios against the **real** Sepolia v9 contracts and state,
+  on `anvil --fork-url` at a pinned block (default 12,112,675). Only the 27
+  verifiers' runtime code is swapped for the ceremony verifiers
+  (`anvil_setCode` at the live addresses; router wiring unchanged).
+  - **Gates:** all 27 are refused before the swap and accepted after.
+  - **Flows:**
+    - registration on the live keystore, ETH and USDC deposits;
+    - a full scan of the real trees, anchored to the chain;
+    - an ASP root published by the live postman (impersonated);
+    - direct and relayed withdrawals (relayed through the live
+      `PrivacyPoolRelay`), a `transact_1x2` transfer;
+    - rotation, ragequit, journal reconciliation.
+  - **Tamper checks:**
+    - The binary refuses a non-loopback node, and an upstream that is not
+      anvil's `forkUrl` or is itself a dev node.
+    - A fresh-fork check runs first.
+    - A closing prestate audit requires every value the run's transactions
+      first read to equal Sepolia's, unless a recorded cheat wrote it
+      (verifier code, Kao's USDC slot, throwaway EOA balances).
+
+  Sepolia is only read. Expect `FORK LIFECYCLE V2 OK`.
 - **Offline** (`just test-lifecycle-v2` = `cargo test --release` there):
   vk-in-code on recorded verifier codes (the local deploy's 27 and Sepolia
   v9's 27), revert selectors, the mock ASP and the CIDv1 encoder.
@@ -193,13 +244,15 @@ vkeys and checked against upstream's verifier hashes.
 ```bash
 cd validation/anvil-lifecycle-v2
 ./lifecycle.sh        # Tier 1; KEEP_ANVIL=1 leaves the node running
+./fork-lifecycle.sh   # Sepolia fork; FORK_BLOCK=latest, RPC_URL=… optional
 ./verify-onchain.sh   # Tier 0
 cargo test --release  # offline
 ```
 
 Requires foundry 1.7.x, `git`, `curl`, `python3`, bun and cargo. Only the
 first `setup.sh` run needs the network; later runs re-verify the cache
-against its pins and work offline. Only anvil's public dev keys (and one
+against its pins and work offline (except the Sepolia fork, which reads
+Sepolia). Only anvil's public dev keys (and one
 throwaway key) are used: the v2 keys derived from a signature are the same on
 every chain. It is a standalone, workspace-excluded crate. See
 [anvil-lifecycle-v2/README.md](anvil-lifecycle-v2/README.md) for the

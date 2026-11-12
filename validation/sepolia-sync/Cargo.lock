@@ -3973,6 +3973,8 @@ version = "0.0.0"
 dependencies = [
  "alloy",
  "anyhow",
+ "ark-bn254",
+ "ark-groth16",
  "futures",
  "privacy-pools",
  "rand 0.8.6",

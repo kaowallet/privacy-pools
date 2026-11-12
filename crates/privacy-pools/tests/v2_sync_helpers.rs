@@ -401,3 +401,135 @@ fn latest_association_set_is_none_while_the_registry_is_empty() {
     asserter.push_failure_msg("upstream down");
     assert!(block_on(syncer.latest_association_set(&provider, None)).is_err());
 }
+
+// --- scan: throttling vs range caps -------------------------------------------------
+
+fn scanner(chunk_size: u64) -> Syncer {
+    let mut syncer = sepolia();
+    syncer.chunk_size = chunk_size;
+    syncer
+}
+
+/// A provider over alloy's mock transport, bare or behind alloy's
+/// `RetryBackoffLayer` with no retries left (it gives up at once, without
+/// sleeping, as it does after its last retry).
+fn mocked(asserter: &Asserter, retry: Option<bool>) -> RootProvider {
+    use privacy_pools::alloy::rpc::client::ClientBuilder;
+    use privacy_pools::alloy::transports::layers::{RateLimitRetryPolicy, RetryBackoffLayer};
+    use privacy_pools::alloy::transports::mock::MockTransport;
+    use privacy_pools::v2::ThrottleRetryPolicy;
+    let transport = MockTransport::new(asserter.clone());
+    match retry {
+        None => RootProvider::new(RpcClient::mocked(asserter.clone())),
+        // alloy's default policy
+        Some(false) => RootProvider::new(
+            ClientBuilder::default()
+                .layer(RetryBackoffLayer::new_with_policy(
+                    0,
+                    1,
+                    100,
+                    RateLimitRetryPolicy::default(),
+                ))
+                .transport(transport, true),
+        ),
+        // the crate's
+        Some(true) => RootProvider::new(
+            ClientBuilder::default()
+                .layer(RetryBackoffLayer::new_with_policy(
+                    0,
+                    1,
+                    100,
+                    ThrottleRetryPolicy,
+                ))
+                .transport(transport, true),
+        ),
+    }
+}
+
+const PROVIDERS: [Option<bool>; 3] = [None, Some(false), Some(true)];
+
+/// A rate limit or a used-up quota fails the scan on the request that met
+/// it, also behind a retry layer that has given up. Splitting would only send
+/// more requests to a provider that refuses them (seen live on Tenderly: one
+/// rate-limited 50k-block chunk became 17 failing requests, down to one
+/// block). The answers queued after it stay unread.
+#[test]
+fn scan_fails_at_once_when_throttled() {
+    for retry in PROVIDERS {
+        for error in [
+            json!({ "code": -32005, "message": "rate limit exceeded" }),
+            json!({ "code": 429, "message": "Your app has exceeded its compute units per second capacity" }),
+            json!({ "code": 15, "message": "Too many request, try again later" }),
+            json!({ "code": -32600, "message": "Monthly capacity limit exceeded." }),
+        ] {
+            let asserter = Asserter::new();
+            let provider = mocked(&asserter, retry);
+            asserter.push_failure(serde_json::from_value(error.clone()).unwrap());
+            asserter.push_success(&Vec::<Value>::new());
+            asserter.push_success(&Vec::<Value>::new());
+            let err = block_on(scanner(1_000).scan(&provider, 100, 1_099)).unwrap_err();
+            let msg = err.to_string();
+            assert!(
+                msg.contains("eth_getLogs 100-1099") && msg.contains("throttling"),
+                "{retry:?} {error}: {msg}"
+            );
+            assert_eq!(
+                asserter.read_q().len(),
+                2,
+                "{retry:?} {error}: no request after it"
+            );
+        }
+    }
+}
+
+/// A range or result-size cap is split and the halves fetched, including
+/// Infura's cap, whose `-32005` code is the one it also uses for rate limits
+/// (and which alloy's default retry policy retries, then gives up on).
+#[test]
+fn scan_splits_on_a_range_cap() {
+    for retry in PROVIDERS {
+        for error in [
+            json!({ "code": -32005, "message": "query returned more than 10000 results. Try with this block range [0x64, 0x2bc]." }),
+            json!({ "code": -32602, "message": "Log response size exceeded." }),
+            json!({ "code": -32005, "message": "Too many logs requested. Max logs per response is 20000." }),
+        ] {
+            let asserter = Asserter::new();
+            let provider = mocked(&asserter, retry);
+            asserter.push_failure(serde_json::from_value(error.clone()).unwrap());
+            asserter.push_success(&Vec::<Value>::new());
+            asserter.push_success(&Vec::<Value>::new());
+            let logs = block_on(scanner(1_000).scan(&provider, 100, 1_099)).unwrap();
+            assert!(logs.events().is_empty(), "{retry:?} {error}");
+            assert!(
+                asserter.read_q().is_empty(),
+                "{retry:?} {error}: both halves fetched"
+            );
+        }
+    }
+}
+
+/// Throttling met on a half of a split chunk also stops the scan there.
+#[test]
+fn scan_stops_when_throttled_inside_a_split() {
+    for retry in PROVIDERS {
+        let asserter = Asserter::new();
+        let provider = mocked(&asserter, retry);
+        asserter.push_failure(
+            serde_json::from_value(
+                json!({ "code": -32602, "message": "Log response size exceeded." }),
+            )
+            .unwrap(),
+        );
+        asserter.push_failure(
+            serde_json::from_value(json!({ "code": -32005, "message": "rate limit exceeded" }))
+                .unwrap(),
+        );
+        asserter.push_success(&Vec::<Value>::new());
+        let err = block_on(scanner(1_000).scan(&provider, 100, 1_099)).unwrap_err();
+        assert!(
+            err.to_string().contains("eth_getLogs 100-599"),
+            "{retry:?}: {err}"
+        );
+        assert_eq!(asserter.read_q().len(), 1, "{retry:?}");
+    }
+}

@@ -1,8 +1,10 @@
 //! v2 chain sync over an alloy [`Provider`] (`onchain`).
 //!
 //! [`Syncer::scan`] reads the deployment's logs (one `eth_getLogs` filter for
-//! all its contracts, chunked, a failing chunk bisected) and decodes them into
-//! [`ChainLogs`]. Logs are untrusted; a sync that tolerates any log source is:
+//! all its contracts, chunked; a range-capped chunk is bisected, a throttling
+//! provider fails the scan at once: [`is_throttled`], [`ThrottleRetryPolicy`])
+//! and decodes them into [`ChainLogs`]. Logs are untrusted; a sync that
+//! tolerates any log source is:
 //!
 //! 1. `head` from the **verifying** (helios) provider — not the log source,
 //!    which could hold the wallet at an old block;
@@ -95,8 +97,9 @@ pub struct Syncer {
     pub deployment: Deployment,
     /// Blocks per `eth_getLogs` request (default 10 000, what most public RPCs
     /// accept). A failing request is split in half and retried, down to one
-    /// block; rate limits are best retried below that, in the provider (alloy's
-    /// `RetryBackoffLayer`).
+    /// block, unless the provider is throttling: then [`scan`](Self::scan)
+    /// fails at once (see [`is_throttled`]). Retry rate limits in the
+    /// provider, with alloy's `RetryBackoffLayer` and [`ThrottleRetryPolicy`].
     pub chunk_size: u64,
 }
 
@@ -116,6 +119,15 @@ impl Syncer {
     /// from that block's header (one `eth_getBlockByNumber` per such block):
     /// [`ChainLogs::state_activity`] needs it, and checks it against the
     /// leaves, so the header may come from the same untrusted source.
+    ///
+    /// A failed request is taken for a range or result-size cap and split in
+    /// half, unless the provider is throttling ([`is_throttled`]: a rate
+    /// limit or a used-up quota, also behind alloy's `RetryBackoffLayer` once
+    /// it has given up). Then the scan fails at once with [`Error::Chain`],
+    /// naming the range: splitting would only multiply the requests to a
+    /// provider that refuses them (and still fail, at one block). Any other
+    /// failure that a split cannot fix (an API key refused, a pruned node)
+    /// is still split down to one block before it is returned.
     pub async fn scan<P: Provider>(&self, provider: &P, from: u64, to: u64) -> Result<ChainLogs> {
         let d = &self.deployment;
         let topics: Vec<B256> = vec![
@@ -159,6 +171,12 @@ impl Syncer {
                     let mut decoded = self.decode_logs(&raw)?;
                     fill_timestamps(provider, &mut decoded, &mut timestamps).await?;
                     logs.extend(decoded);
+                }
+                Err(err) if is_throttled(&err) => {
+                    return Err(Error::Chain(format!(
+                        "eth_getLogs {s}-{e}: the provider is throttling ({err}); splitting the \
+                         range cannot help: scan again later, or use another provider"
+                    )))
                 }
                 // Range / result-size caps: split and retry the halves.
                 Err(_) if s < e => {
@@ -646,6 +664,119 @@ async fn fill_timestamps<P: Provider>(
     Ok(())
 }
 
+/// Why a provider refused a request for its rate, not its range.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Throttle {
+    /// A rate limit, or a provider busy or unavailable for now: worth a retry
+    /// after a backoff.
+    RateLimited,
+    /// A used-up daily or monthly quota: a retry before the reset fails too.
+    OutOfQuota,
+}
+
+/// Lowercase markers of a rate limit. They are matched against the error's
+/// whole text, which keeps them working on the forms that wrap the
+/// provider's answer: alloy's `RetryBackoffLayer` once it gives up
+/// (`"Max retries exceeded server returned an error response: error code
+/// -32005: rate limit exceeded"`, `"Max retries exceeded HTTP error 429 with
+/// empty body"`) and helios, which re-sends its upstream's error text as the
+/// message of code 1. None matches a range or result-size cap message of
+/// Infura, Alchemy, QuickNode, Ankr, Chainstack, dRPC, Tenderly, PublicNode,
+/// BlastAPI, Cloudflare, BlockPI, geth, reth, erigon, Nethermind, Besu or
+/// helios. Nethermind's "Too many logs requested" and Besu's "maximum RPC
+/// range limit" are the near misses.
+const RATE_LIMIT_MARKERS: [&str; 13] = [
+    "rate limit",            // Tenderly, Infura, QuickNode -32029, Alchemy -32016
+    "rate exceeded",         // Infura "project ID request rate exceeded"
+    "too many request",      // the plural, and dRPC's "Too many request, try again later"
+    "credits limited",       // QuickNode -32012
+    "request limit reached", // QuickNode -32007
+    "maximum number of concurrent requests", //
+    "rps limit",             // Chainstack -32005 "exceeded the RPS limit"
+    "over capacity",         // OP proxyd -32015 "backend is over capacity"
+    "max connections per",   // Ankr -32067..-32077
+    "server is busy",        // jsonrpsee -32009 (reth, helios)
+    "http error 429",        // alloy's HttpError text, also when wrapped
+    "http error 503",        //
+    "error code 429:",       // alloy's ErrorPayload text, also when wrapped
+];
+
+/// Lowercase markers of a used-up quota (checked before the rate limits).
+const QUOTA_MARKERS: [&str; 4] = [
+    "daily request count exceeded", // Infura
+    "quota limit",                  // Tenderly -32004 "reached the quota limit"
+    "capacity limit exceeded",      // Alchemy "Monthly capacity limit exceeded"
+    "payment required",             // Infura 402 "daily credit limit"
+];
+
+fn throttle(err: &alloy::transports::TransportError) -> Option<Throttle> {
+    use alloy::transports::RpcError;
+    let (status, text) = match err {
+        // HTTP 429 / 503 with a body that is not JSON-RPC. With a JSON-RPC
+        // body alloy keeps only the body (an `ErrorResp`), so the markers
+        // decide; they also read a `Custom` error (alloy's retry layer).
+        RpcError::Transport(kind) => (kind.as_http_error().map(|h| h.status), kind.to_string()),
+        // Code 429 is Alchemy's (and Infura's) rate limit; no other code is
+        // read as an HTTP status.
+        RpcError::ErrorResp(payload) => (
+            (payload.code == 429).then_some(429),
+            payload.message.to_string(),
+        ),
+        RpcError::DeserError { text, .. } => (None, text.clone()),
+        _ => return None,
+    };
+    let text = text.to_ascii_lowercase();
+    if QUOTA_MARKERS.iter().any(|m| text.contains(m)) {
+        Some(Throttle::OutOfQuota)
+    } else if matches!(status, Some(429 | 503))
+        || RATE_LIMIT_MARKERS.iter().any(|m| text.contains(m))
+    {
+        Some(Throttle::RateLimited)
+    } else {
+        None
+    }
+}
+
+/// Whether a request failed because the provider is throttling: a rate
+/// limit (HTTP 429, a provider busy or unavailable: HTTP 503, or a message
+/// such as "rate limit exceeded") or a used-up quota. [`Syncer::scan`] fails
+/// at once on it, where it splits any other failure.
+///
+/// The JSON-RPC code alone does not decide it, unlike alloy's default retry
+/// policy: Infura answers both its rate limit and its result cap ("query
+/// returned more than 10000 results", which a split fixes) with `-32005`.
+/// The message decides, matched without case against a list of the
+/// providers' rate-limit and quota wordings. A rate limit it misses is split
+/// (the request count grows, the result is the same); the list is kept to
+/// wordings no range cap uses, because a range cap it matched would fail
+/// the scan.
+pub fn is_throttled(err: &alloy::transports::TransportError) -> bool {
+    throttle(err).is_some()
+}
+
+/// An alloy `RetryPolicy` for the provider [`Syncer::scan`] reads logs
+/// from: `RetryBackoffLayer::new_with_policy(retries, backoff_ms,
+/// compute_units_per_second, ThrottleRetryPolicy)`. It retries a rate limit
+/// ([`is_throttled`], minus a used-up quota, which a retry before the reset
+/// cannot fix), never a range cap: alloy's default `RateLimitRetryPolicy`
+/// retries every `-32005`, including Infura's result cap, with a backoff at
+/// each split. A backoff the provider asks for is honoured.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ThrottleRetryPolicy;
+
+impl alloy::transports::layers::RetryPolicy for ThrottleRetryPolicy {
+    fn should_retry(&self, error: &alloy::transports::TransportError) -> bool {
+        throttle(error) == Some(Throttle::RateLimited)
+    }
+
+    fn backoff_hint(
+        &self,
+        error: &alloy::transports::TransportError,
+    ) -> Option<std::time::Duration> {
+        alloy::transports::layers::RateLimitRetryPolicy::default().backoff_hint(error)
+    }
+}
+
 fn show(root: Option<Field>) -> String {
     root.map(|r| r.to_decimal())
         .unwrap_or_else(|| "(empty)".into())
@@ -729,4 +860,167 @@ fn to_u64(x: U256, what: &str) -> Result<u64> {
 
 fn to_u128(x: U256, what: &str) -> Result<u128> {
     u128::try_from(x).map_err(|_| Error::Chain(format!("{what} {x} overflows u128")))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{throttle, Throttle, ThrottleRetryPolicy};
+    use alloy::transports::layers::RetryPolicy;
+    use alloy::transports::{HttpError, RpcError, TransportError, TransportErrorKind};
+
+    fn resp(code: i64, message: &'static str) -> TransportError {
+        let payload = serde_json::json!({ "code": code, "message": message });
+        RpcError::ErrorResp(serde_json::from_value(payload).unwrap())
+    }
+
+    fn http(status: u16, body: &str) -> TransportError {
+        RpcError::Transport(TransportErrorKind::HttpError(HttpError {
+            status,
+            body: body.into(),
+        }))
+    }
+
+    /// What alloy's `RetryBackoffLayer` returns once it has given up on `err`.
+    fn retries_exhausted(err: &TransportError) -> TransportError {
+        TransportErrorKind::custom_str(&format!("Max retries exceeded {err}"))
+    }
+
+    const RATE_LIMITS: [(i64, &str); 14] = [
+        (-32005, "rate limit exceeded"), // Tenderly (seen live)
+        (
+            429,
+            "Your app has exceeded its compute units per second capacity",
+        ), // Alchemy
+        (-32005, "project ID request rate exceeded"), // Infura
+        (429, "Too Many Requests"),      // Infura credits
+        (-32029, "Rate limit exceeded"), // QuickNode
+        (
+            -32007,
+            "100/second request limit reached - reduce calls per second",
+        ), // QuickNode
+        (-32012, "credits limited to 6000/sec"), // QuickNode
+        (
+            -32090,
+            "Too many requests, reason: call rate limit exhausted",
+        ), // Ankr
+        (-32068, "Max connections per api key reached"), // Ankr
+        (15, "Too many request, try again later"), // dRPC
+        (
+            -32005,
+            "You've exceeded the RPS limit available on the current plan.",
+        ), // Chainstack
+        (-32015, "backend is over capacity"), // OP proxyd
+        (-32009, "Server is busy, try again later"), // jsonrpsee
+        (1, "Max retries exceeded HTTP error 429 with empty body"), // helios, wrapped
+    ];
+
+    const QUOTAS: [(i64, &str); 4] = [
+        (-32005, "daily request count exceeded, request rate limited"), // Infura
+        (
+            -32004,
+            "You've reached the quota limit for your current plan.",
+        ), // Tenderly
+        (-32600, "Monthly capacity limit exceeded."),                   // Alchemy
+        (402, "Payment Required"),                                      // Infura
+    ];
+
+    const RANGE_CAPS: [(i64, &str); 13] = [
+        (-32005, "query returned more than 10000 results. Try with this block range [0x1, 0x2]."), // Infura
+        (-32602, "Log response size exceeded. You can make eth_getLogs requests with up to a 2K block range"), // Alchemy
+        (-32602, "eth_getLogs and eth_newFilter are limited to a 10,000 blocks range"), // QuickNode
+        (-32602, "Query returned more than 3000 results."),                             // Tenderly
+        (-32000, "Block range limit exceeded."),                                         // Chainstack
+        (-32000, "exceed maximum block range: 50000"),                                   // PublicNode
+        (-32602, "query exceeds max results 20000, retry with the range 1-2"),           // reth
+        (-32602, "query exceeds max block range 100000"),                                // reth
+        (-32000, "query block range exceeds server limit, narrow your filter: 1000"),     // erigon
+        (-32005, "Requested range exceeds maximum RPC range limit"),                     // Besu
+        (-32005, "Too many logs requested. Max logs per response is 20000."),            // Nethermind
+        (-32000, "block range is too wide"),                                              // Ankr
+        (-32000, "Response is too big"),                                                  // jsonrpsee
+    ];
+
+    #[test]
+    fn rate_limits_are_throttling_also_when_wrapped() {
+        for (code, message) in RATE_LIMITS {
+            let err = resp(code, message);
+            assert_eq!(
+                throttle(&err),
+                Some(Throttle::RateLimited),
+                "{code} {message}"
+            );
+            assert_eq!(
+                throttle(&retries_exhausted(&err)),
+                Some(Throttle::RateLimited),
+                "wrapped {code} {message}"
+            );
+            assert!(ThrottleRetryPolicy.should_retry(&err), "{code} {message}");
+        }
+        for err in [
+            http(429, ""),
+            http(503, "<html>busy</html>"),
+            http(429, "error code: 1015"),
+        ] {
+            assert_eq!(throttle(&err), Some(Throttle::RateLimited), "{err}");
+            assert_eq!(
+                throttle(&retries_exhausted(&err)),
+                Some(Throttle::RateLimited),
+                "wrapped {err}"
+            );
+        }
+        let deser = RpcError::DeserError {
+            err: serde_json::from_str::<u8>("x").unwrap_err(),
+            text: "429 Too Many Requests".into(),
+        };
+        assert_eq!(throttle(&deser), Some(Throttle::RateLimited));
+    }
+
+    /// A used-up quota stops the scan too, but is not retried.
+    #[test]
+    fn quotas_are_throttling_but_not_retried() {
+        for (code, message) in QUOTAS {
+            let err = resp(code, message);
+            assert_eq!(
+                throttle(&err),
+                Some(Throttle::OutOfQuota),
+                "{code} {message}"
+            );
+            assert_eq!(
+                throttle(&retries_exhausted(&err)),
+                Some(Throttle::OutOfQuota),
+                "wrapped {code} {message}"
+            );
+            assert!(!ThrottleRetryPolicy.should_retry(&err), "{code} {message}");
+        }
+    }
+
+    /// `scan` splits these, also once alloy's default policy has retried them
+    /// (it retries every `-32005`), and the policy here never retries them.
+    #[test]
+    fn range_caps_and_other_failures_are_not_throttling() {
+        for (code, message) in RANGE_CAPS.into_iter().chain([
+            (-32603, "internal error"),
+            (4444, "pruned history unavailable"),
+        ]) {
+            let err = resp(code, message);
+            assert_eq!(throttle(&err), None, "{code} {message}");
+            assert_eq!(
+                throttle(&retries_exhausted(&err)),
+                None,
+                "wrapped {code} {message}"
+            );
+            assert!(!ThrottleRetryPolicy.should_retry(&err), "{code} {message}");
+        }
+        for err in [
+            http(413, ""),
+            http(500, "oops"),
+            http(400, "block range too large"),
+            http(401, "invalid project id"),
+        ] {
+            assert_eq!(throttle(&err), None, "{err}");
+        }
+        // Only code 429 is read as a status.
+        assert_eq!(throttle(&resp(503, "unknown")), None);
+        assert_eq!(throttle(&resp(4290, "unknown")), None);
+    }
 }

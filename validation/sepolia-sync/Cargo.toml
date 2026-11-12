@@ -1,8 +1,10 @@
 # Standalone (workspace-excluded) harness: a read-only live check of the
 # Privacy Pools v2 sync stack (`v2::Syncer`, `ChainLogs`, `StateTree`,
-# `KeystoreTree`, `discover`) against the Sepolia v9 deployment, over a real
-# alloy HTTP provider. Not built by `cargo test --workspace` (it needs the
-# network); run `just sepolia-sync` or `cargo run --release` here.
+# `KeystoreTree`, `discover`) and the wallet-flow layer (`v2::flow`: gates,
+# account, asp, deposit, transact / relayer, notes, journal) against the
+# Sepolia v9 deployment, over a real alloy HTTP provider. Not built by
+# `cargo test --workspace` (it needs the network); run `just sepolia-sync` or
+# `cargo run --release` here. See README.md.
 [package]
 name = "sepolia-sync"
 version = "0.0.0"
@@ -28,7 +30,11 @@ alloy = { version = "2.0.1", default-features = false, features = [
     "signer-local",
 ] }
 # Counts JSON-RPC requests per method (a transport layer on the RPC client).
-tower = { version = "0.5", default-features = false }
+tower = { version = "0.5", default-features = false, features = ["util"] }
+# Only to rebuild a `Groth16Proof` from live calldata, so the crate's
+# calldata builders can re-encode it (same versions the crate locks).
+ark-bn254 = { version = "0.5", default-features = false, features = ["curve"] }
+ark-groth16 = { version = "0.5", default-features = false }
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
 futures = "0.3"
 rand = "0.8"

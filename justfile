@@ -54,6 +54,11 @@ lifecycle:
 lifecycle-v2:
     cd validation/anvil-lifecycle-v2 && ./lifecycle.sh
 
+# v2::flow on an anvil fork of Sepolia v9 (real contracts and state; only the 27 verifiers swapped
+# for ceremony-key code). Sepolia is only read. Network; RPC_URL / FORK_BLOCK=latest optional.
+fork-lifecycle-v2:
+    cd validation/anvil-lifecycle-v2 && ./fork-lifecycle.sh
+
 # v2 Tier 0: deploy, check every verifier embeds its ceremony vkey, accept crate proofs on-chain.
 tier0-v2:
     cd validation/anvil-lifecycle-v2 && ./verify-onchain.sh
@@ -62,7 +67,8 @@ tier0-v2:
 test-lifecycle-v2:
     cd validation/anvil-lifecycle-v2 && cargo test --release
 
-# Read-only live check of the v2 sync stack vs Sepolia v9 (network; RPC_URL / CHUNK_SIZE / PIN_BLOCK optional).
+# Read-only live check of the v2 sync stack and v2::flow vs Sepolia v9 (network; RPC_URL / CHUNK_SIZE /
+# PIN_BLOCK / ASP_HTTP=0 optional). The transport refuses every non-read JSON-RPC method.
 sepolia-sync:
     cd validation/sepolia-sync && cargo run --release
 

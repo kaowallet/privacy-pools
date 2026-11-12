@@ -47,14 +47,14 @@
 //! Not covered here (no `v2::flow` API yet, or out of stage-4 scope): batch `relayBatch`,
 //! `registerAndRelay`, payment requests ([`BACKLOG`]).
 
-mod account;
+pub mod account;
 mod asp_gates;
 mod consolidation;
-mod deposit;
+pub mod deposit;
 mod exit;
 pub mod relayer;
 mod reorg;
-mod spend;
+pub mod spend;
 pub mod wallet;
 
 use std::collections::BTreeMap;

@@ -22,6 +22,9 @@
 //!   registration, deposits, ASP statuses, gates, direct / relayed withdraw, relayed / self
 //!   transfer, rotation (+ race, resend), ragequit while paused, journal, reorg, revocation,
 //!   deposit-for, viewing key off / on, consolidation).
+//! - [`fork`] — the same `v2::flow` scenarios on an anvil **fork of Sepolia v9** (the live
+//!   contracts and state; only the 27 verifiers' code swapped for the ceremony verifiers above),
+//!   Sepolia itself only read (`fork-lifecycle.sh`).
 //! - [`reverts`] — the harness's own custom-error selector table, an independent check on the
 //!   crate's `v2::flow::gates::decode_revert`.
 //!
@@ -32,6 +35,7 @@ pub mod actors;
 pub mod chain;
 pub mod checks;
 pub mod deployed;
+pub mod fork;
 pub mod lifecycle;
 pub mod proving;
 pub mod reverts;

@@ -1,7 +1,8 @@
-//! Read-only live check of the Privacy Pools v2 sync stack against Sepolia v9.
+//! Read-only live check of the Privacy Pools v2 sync stack and wallet-flow
+//! layer (`v2::flow`) against Sepolia v9.
 //!
 //! 1. `Syncer::scan` every v2 log of `Deployment::SEPOLIA`, deploy block to a
-//!    pinned head (chunked `eth_getLogs`, failing chunks bisected).
+//!    pinned head (chunked `eth_getLogs`, range-capped chunks bisected).
 //! 2. Rebuild the state and keystore trees (every event root checked), anchor
 //!    them with `Syncer::verify_trees` at the pinned block, probe the root
 //!    validity reads, and compare against the recorded inventory.
@@ -20,16 +21,93 @@
 //! 8. Regressions of fixed review findings (empty-tree verification,
 //!    incremental anchoring, unset viewing keys).
 //!
-//! Only read-only calls: eth_chainId, eth_blockNumber, eth_getBlockByNumber,
-//! eth_getLogs, eth_call.
+//! Sections 9–14 check the stage-4 flow layer on live data. Sepolia v9
+//! cannot verify this crate's proofs (its verifiers predate the ceremony
+//! keys), so nothing here proves or sends: proof-bearing flows run on anvil
+//! (`validation/anvil-lifecycle-v2`). Every crate answer is compared with an
+//! independent read — hand-built JSON-RPC and hand-decoded ABI words
+//! (`raw.rs`), never the crate's bindings. Where Sepolia's answer is "no",
+//! a positive control runs the same crate call on live state with a local
+//! overlay (`overlay.rs`: overlaid code / storage answered locally, the
+//! overlay sent as the `eth_call` state override):
+//!
+//! 9. Gates: `paused` (overlay: flag set → true), `params` (vs stage-3
+//!    values), all 27 verifiers (address / selector vs raw reads and the
+//!    recorded table, an own scan of the ceremony vkey constants in the live
+//!    code: only gamma's 4 occur), `verifier_accepts_bundled_keys == false`
+//!    and `check_verifier` → `VerifierKeyMismatch` for all 27 (overlay: each
+//!    verifier's code := its ceremony verifier → true / Ok for all 27, wrong
+//!    circuit → false), `keystore_supports_relayed_registration` /
+//!    `keystore_eip712_domain_ok == false` (overlay: a synthetic
+//!    implementation → true; the proxy is not what is read), both relays vs
+//!    `SEPOLIA_RELAYS` / `SEPOLIA_RELAY_CODE_HASHES` plus non-relay
+//!    refusals, `refresh_deployment`, `check_proof_roots`.
+//! 10. Account: real registrations (leaf from the AuthPolicy hints in the
+//!     verified tree), `keystore_status` / `confirm_keystore_status` with a
+//!     throwaway key family → `ForeignKeys { Some(nkh) }`, an unregistered
+//!     address → `Unregistered`; `plan_registration` and a rotation
+//!     (`update_auth_policy_tx`) preflighted by `eth_call` against the live
+//!     Keystore (and the reverts of their negative controls).
+//! 11. Association set: `latest_association_set` at one block, the CID
+//!     placeholder refused, the saved fixture set anchored to its historical
+//!     root (and the real SDK's per-label verdicts), the live set from the
+//!     dev ASP anchored to `latestASPRoot`, label membership for the lineage
+//!     labels of recent live ragequits (deposit labels are private).
+//! 12. Deposit: `validate_deposit` vs live configs and the fees real deposits
+//!     paid, `match_deposit` on live receipts (native, USDC, 9-log USDT,
+//!     latest), `abi::deposit_calldata` = their input byte-exact,
+//!     `erc20_allowance` / `plan_approvals` vs live allowances (incl. the
+//!     one-way Entrypoint → PoolVault allowance), the crate's ceremony-key
+//!     deposit proof as an `eth_call` differential (live verifier →
+//!     `InvalidDepositProof`; deposit verifier's code := the ceremony
+//!     verifier → accepted; bent → refused), replays (a landed deposit OK at
+//!     its parent / `CommitmentAlreadyUsed` at head, stale fee, no allowance).
+//! 13. Transact / relayer: `verify_spend` on live receipts of every kind, the
+//!     transact context of live proofs, `abi::transact_calldata` /
+//!     `relay_calldata` = their input byte-exact, `verify_relayed` on live
+//!     `Relayed` receipts, and `eth_call` revert probes decoded by
+//!     `revert_from_rpc_error` / `decode_revert` / `revert_from_rpc_message`:
+//!     every refusal up to and including the proof check, the ones after it
+//!     with an always-true verifier stub, a live ragequit's.
+//! 14. Notes: records of every live ragequit → anchoring, `apply_activity`,
+//!     `Exited` / `ExitPending` by finality, balances, spendability, reorg
+//!     rewind / readmit, `journal::reconcile`, transact spends → `Spent`,
+//!     `match_ragequit` on live receipts, `abi::ragequit_calldata` = their
+//!     input byte-exact.
+//! 15. Read-only audit: every request sent was a read method.
+//!
+//! Only read-only JSON-RPC, enforced at the transport (`report::READ_METHODS`;
+//! anything else is refused before the RPC — self-tested offline in section
+//! 0): eth_chainId, eth_blockNumber, eth_getBlockByNumber, eth_getLogs,
+//! eth_call (some with a state override: pause flag, balance, verifier code,
+//! a storage word), eth_getCode, eth_getStorageAt, eth_getBalance,
+//! eth_getTransactionByHash, eth_getTransactionReceipt. Plus one HTTPS GET of
+//! the public association set from the dev ASP (`ASP_HTTP=0` skips it).
+//! Never a transaction.
+//!
+//! `PIN_BLOCK` pins the scan, the trees and every read made at the head
+//! (anchors, registry reads, the `eth_call` probes and replays); the flow
+//! sections' gate / configuration / allowance reads are crate calls at
+//! `latest`, each compared with a raw read at `latest`.
 //!
 //! ```text
 //! cargo run --release                                        # Tenderly, 50k-block chunks
-//! RPC_URL=https://0xrpc.io/sep CHUNK_SIZE=10000 cargo run --release
-//! PIN_BLOCK=11984500 cargo run --release                     # scan to a fixed block
+//! RPC_URL=https://… CHUNK_SIZE=10000 cargo run --release  # full history + state overrides
+//! PIN_BLOCK=12118700 cargo run --release                     # scan to a fixed (past) block
+//! ASP_HTTP=0 cargo run --release                             # no ASP request
+//! ASP_URL=https://… cargo run --release                      # another ASP
 //! ```
 
 mod expect;
+mod flow_account;
+mod flow_asp;
+mod flow_deposit;
+mod flow_gates;
+mod flow_notes;
+mod flow_spend;
+mod live;
+mod overlay;
+mod raw;
 mod report;
 mod vectors;
 
@@ -53,6 +131,7 @@ use privacy_pools::v2::{
 };
 use privacy_pools::{from_alloy_address, to_alloy_address, verify_inclusion, Address, Field};
 
+use overlay::{Overlay, OverlayLayer};
 use report::{secs, CountLayer, Report, RpcStats};
 
 const DEFAULT_RPC: &str = "https://sepolia.gateway.tenderly.co";
@@ -61,8 +140,10 @@ const SEPOLIA_CHAIN_ID: u64 = 11_155_111;
 const CONFIRMATIONS: u64 = 12;
 /// Concurrent `eth_call`s for the sampled reads.
 const PARALLEL_CALLS: usize = 4;
-/// Rate-limit retries (alloy `RetryBackoffLayer`): attempts, initial backoff
-/// (ms), compute units per second. Public RPCs throttle bursts of `eth_call`s.
+/// Rate-limit retries (alloy `RetryBackoffLayer` with the crate's
+/// `v2::ThrottleRetryPolicy`: rate limits only, never a range cap): attempts,
+/// initial backoff (ms), compute units per second. Public RPCs throttle
+/// bursts of `eth_call`s.
 const RETRY: (u32, u64, u64) = (10, 1_000, 330);
 
 #[tokio::main]
@@ -74,18 +155,33 @@ async fn main() -> anyhow::Result<()> {
         Err(_) => 10_000,
     };
     let stats = RpcStats::default();
-    // Retry is the outer layer, so the counter sees every HTTP attempt.
+    let overlay = Overlay::default();
+    // Outermost the overlay (empty: pass-through; set only inside the
+    // positive-control scopes of sections 9 and 12), then retry, then the
+    // counter + read-only guard: it sees every HTTP attempt and refuses any
+    // method outside `report::READ_METHODS` before the transport.
     let client = ClientBuilder::default()
-        .layer(RetryBackoffLayer::new(RETRY.0, RETRY.1, RETRY.2))
+        .layer(OverlayLayer(overlay.clone()))
+        .layer(RetryBackoffLayer::new_with_policy(
+            RETRY.0,
+            RETRY.1,
+            RETRY.2,
+            v2::ThrottleRetryPolicy,
+        ))
         .layer(CountLayer(stats.clone()))
         .http(rpc.parse()?);
     let provider = ProviderBuilder::new().connect_client(client);
 
     println!("Privacy Pools v2 — Sepolia v9 live sync check (read-only)");
     println!("  rpc {rpc}, chunk {chunk} blocks");
+    println!(
+        "  read-only at the transport: only {} are sent; any other method is refused before the RPC",
+        report::READ_METHODS.join(", ")
+    );
     let started = Instant::now();
     let mut rep = Report::default();
-    let result = run(&mut rep, &provider, &stats, chunk).await;
+    let result = run(&mut rep, &provider, &stats, &overlay, chunk).await;
+    read_only_audit(&mut rep, &stats);
     let total = started.elapsed();
 
     println!("\n== Summary");
@@ -97,6 +193,11 @@ async fn main() -> anyhow::Result<()> {
     for (method, (ok, err)) in stats.snapshot() {
         println!("    {method:<24} {ok:>6} / {err}");
     }
+    let o = overlay.total();
+    println!(
+        "  overlay (positive controls): {} eth_getCode + {} eth_getStorageAt answered locally, {} eth_call sent with it as state override",
+        o.code, o.storage, o.calls
+    );
     let failed: Vec<_> = rep.failures().collect();
     let passed = rep.rows.len() - failed.len();
     if let Err(e) = &result {
@@ -123,10 +224,18 @@ async fn run<P: Provider>(
     rep: &mut Report,
     provider: &P,
     stats: &RpcStats,
+    overlay: &Overlay,
     chunk: u64,
 ) -> anyhow::Result<()> {
     // --- 0. connect + pin --------------------------------------------------------
     rep.section("0. connect + pin head");
+    let guard = report::guard_self_test().await;
+    rep.check(
+        "transport guard (offline self-test): eth_sendRawTransaction, eth_sendTransaction, eth_sign, eth_signTransaction, personal_sign, eth_estimateGas refused before the transport; a read passes",
+        guard.is_ok(),
+        guard.err().unwrap_or_default(),
+    );
+
     let chain_id = provider.get_chain_id().await?;
     rep.eq("eth_chainId is Sepolia", chain_id, SEPOLIA_CHAIN_ID);
     if chain_id != SEPOLIA_CHAIN_ID {
@@ -319,7 +428,98 @@ async fn run<P: Provider>(
     // --- 8. regressions -------------------------------------------------------------------
     rep.section("8. regressions of fixed review findings");
     regressions(rep, provider, &syncer, &logs, trees.as_ref(), head).await?;
+
+    // --- 9–14. the stage-4 flow layer (v2::flow), live -------------------------------------
+    let Some((state, keystore)) = trees.as_ref() else {
+        rep.section("9–14. flow layer");
+        rep.check("flow sections", false, BLOCKED);
+        return Ok(());
+    };
+    let Some(activity) = rep.ok(
+        "state_activity(verified tree) for the flow sections",
+        logs.state_activity(state),
+    ) else {
+        return Ok(());
+    };
+    let ctx = live::Ctx {
+        p: provider,
+        syncer: &syncer,
+        d,
+        logs: &logs,
+        state,
+        keystore,
+        activity: &activity,
+        head,
+        head_ts,
+        topics: raw::Topics::new(),
+        overlay,
+    };
+    let aborted = |rep: &mut Report, n: &str, e: anyhow::Error| {
+        rep.check(
+            format!("section {n} completed"),
+            false,
+            format!("aborted: {e:#}"),
+        );
+    };
+    rep.section("9. flow gates (live): pause, params, verifiers, keystore, relays, roots");
+    let t = Instant::now();
+    if let Err(e) = flow_gates::run(rep, &ctx).await {
+        aborted(rep, "9", e);
+    }
+    rep.time("9. flow gates", t.elapsed());
+    rep.section("10. account (live): registrations, foreign keys, preflighted plans");
+    let t = Instant::now();
+    if let Err(e) = flow_account::run(rep, &ctx).await {
+        aborted(rep, "10", e);
+    }
+    rep.time("10. account", t.elapsed());
+    rep.section("11. association set (live): registry, fixture set, served set, labels");
+    let t = Instant::now();
+    let set = flow_asp::run(rep, &ctx).await.unwrap_or_else(|e| {
+        aborted(rep, "11", e);
+        None
+    });
+    rep.time("11. association set", t.elapsed());
+    rep.section("12. deposit (live): configs, receipts, approvals, replays");
+    let t = Instant::now();
+    if let Err(e) = flow_deposit::run(rep, &ctx).await {
+        aborted(rep, "12", e);
+    }
+    rep.time("12. deposit", t.elapsed());
+    rep.section("13. transact / relayer (live): receipts, context, Relayed, revert probes");
+    let t = Instant::now();
+    if let Err(e) = flow_spend::run(rep, &ctx).await {
+        aborted(rep, "13", e);
+    }
+    rep.time("13. transact / relayer", t.elapsed());
+    rep.section("14. notes (live): ragequit records, status, balances, reorg, journal");
+    let t = Instant::now();
+    if let Err(e) = flow_notes::run(rep, &ctx, set.as_ref()).await {
+        aborted(rep, "14", e);
+    }
+    rep.time("14. notes", t.elapsed());
     Ok(())
+}
+
+/// Every request the run sent is one of the read methods, and none was
+/// refused by the guard (a refusal means some code tried to write).
+fn read_only_audit(rep: &mut Report, stats: &RpcStats) {
+    rep.section("15. read-only audit (transport counter)");
+    let snap = stats.snapshot();
+    let other: Vec<String> = snap
+        .keys()
+        .filter(|k| !report::READ_METHODS.contains(&k.as_str()))
+        .cloned()
+        .collect();
+    rep.check(
+        "every JSON-RPC request sent was a read method; nothing was refused by the guard",
+        other.is_empty(),
+        if other.is_empty() {
+            format!("{} distinct methods, all reads", snap.len())
+        } else {
+            format!("unexpected: {}", other.join(", "))
+        },
+    );
 }
 
 // --- 8. regressions -------------------------------------------------------------------------

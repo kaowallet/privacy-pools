@@ -26,7 +26,9 @@
 //! ([`gates`]): it refuses every circuit on Sepolia v9, whose verifiers
 //! predate the ceremony keys, with [`FlowError::VerifierKeyMismatch`]. The
 //! local anvil harness (`validation/anvil-lifecycle-v2`) deploys
-//! ceremony-key verifiers and runs the flows end to end against them.
+//! ceremony-key verifiers and runs the flows end to end against them, and
+//! against an anvil fork of Sepolia v9 where only the 27 verifiers' code is
+//! swapped for the ceremony verifiers.
 //!
 //! Modules:
 //! - [`account`] — keystore registration (after the reproducible-signature

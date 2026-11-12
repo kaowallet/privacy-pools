@@ -69,6 +69,19 @@ pub struct Ctx {
     pub alice_keys: Keys,
     pub bob_keys: Keys,
     pub asp: MockAsp,
+    /// `None` on the local stack (every [`Ctx::sync`] rescans from the deploy block). The
+    /// Sepolia-fork mode ([`crate::fork`]) sets it: its scan starts ~1.2M blocks back, so after
+    /// the first full scan each sync only scans the new blocks and continues the state tree.
+    pub sync_cache: Option<std::sync::Mutex<SyncCache>>,
+}
+
+/// What [`Ctx::sync`] keeps between syncs when [`Ctx::sync_cache`] is set: the logs and state
+/// tree as of the last verified sync, and the next block to scan.
+#[derive(Clone, Debug)]
+pub struct SyncCache {
+    pub logs: ChainLogs,
+    pub state: StateTree,
+    pub next_block: u64,
 }
 
 /// A verified sync: logs from the deploy block to `head`, both trees rebuilt (every event root
@@ -133,11 +146,15 @@ impl Ctx {
             relayer,
             recipient,
             bob,
+            sync_cache: None,
         })
     }
 
     /// Scan from the deploy block to the head, rebuild and anchor the trees.
     pub async fn sync(&self) -> Result<Synced> {
+        if let Some(cache) = &self.sync_cache {
+            return self.sync_incremental(cache).await;
+        }
         let p = &self.chain.provider;
         let head = self.chain.head().await?;
         let logs = self
@@ -151,6 +168,51 @@ impl Ctx {
             .await
             .context("verify_trees")?;
         let activity = logs.state_activity(&state)?;
+        Ok(Synced {
+            head,
+            logs,
+            state,
+            keystore,
+            activity,
+        })
+    }
+
+    /// [`Ctx::sync`] with a cache (the fork mode): scan `next_block..=head` only, extend the
+    /// cached logs, continue the cached state tree (`ChainLogs::apply_state`: held leaves must
+    /// match), rebuild the keystore tree, anchor both at `head` with `Syncer::verify_trees`, and
+    /// derive the state activity over **all** logs. The cache is replaced only after the anchor
+    /// succeeded. The lock is never held across an `.await`.
+    async fn sync_incremental(&self, cache: &std::sync::Mutex<SyncCache>) -> Result<Synced> {
+        let p = &self.chain.provider;
+        let head = self.chain.head().await?;
+        let SyncCache {
+            mut logs,
+            mut state,
+            next_block,
+        } = cache
+            .lock()
+            .map_err(|_| anyhow!("sync cache poisoned"))?
+            .clone();
+        ensure!(
+            next_block <= head + 1,
+            "the chain head {head} is behind the cached sync (next block {next_block}): a reorg / evm_revert under a cached sync"
+        );
+        if next_block <= head {
+            let new = self.syncer.scan(p, next_block, head).await?;
+            logs.extend(new.events().iter().cloned());
+        }
+        logs.apply_state(&mut state)?;
+        let keystore = logs.keystore_tree()?;
+        self.syncer
+            .verify_trees(p, &state, &keystore, head)
+            .await
+            .context("verify_trees")?;
+        let activity = logs.state_activity(&state)?;
+        *cache.lock().map_err(|_| anyhow!("sync cache poisoned"))? = SyncCache {
+            logs: logs.clone(),
+            state: state.clone(),
+            next_block: head + 1,
+        };
         Ok(Synced {
             head,
             logs,

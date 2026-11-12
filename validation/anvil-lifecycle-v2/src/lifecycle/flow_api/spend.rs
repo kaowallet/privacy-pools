@@ -35,7 +35,7 @@ use crate::lifecycle::ops::decode_pool_events;
 use crate::lifecycle::Ctx;
 
 /// How long a quote must outlive "now" for the wallet to start proving (validate_*_quote).
-pub(super) const MARGIN_MS: u64 = 10_000;
+pub const MARGIN_MS: u64 = 10_000;
 
 /// What a transact receipt must show.
 pub struct SpendExpect<'a> {
@@ -1332,7 +1332,7 @@ pub async fn direct_transfer(ctx: &mut Ctx, f: &mut Flow) -> Result<()> {
 /// Proved inputs that differ from `t` in one way each (another shape, another
 /// amount, another context): a relay body built with any of them and `t`'s
 /// proof must be refused before the relayer sees it (finding F1).
-pub(super) fn mismatched_inputs(
+pub fn mismatched_inputs(
     t: &privacy_pools::v2::TransactInputs,
 ) -> Vec<(&'static str, privacy_pools::v2::TransactInputs)> {
     let mut out = Vec::new();

@@ -90,7 +90,7 @@ pub use keys::Keys;
 pub use note::{secret_from_entropy, Note, OutputNote, NATIVE_ASSET};
 pub use store::{ArtifactKind, ArtifactSource, CircuitStore};
 #[cfg(feature = "onchain")]
-pub use sync::{Deployment, Syncer};
+pub use sync::{is_throttled, Deployment, Syncer, ThrottleRetryPolicy};
 pub use trees::{association_set, keystore_capacity, KeystoreTree, StateTree};
 
 /// `Transact` / `Ragequit` maximum state-tree depth (sibling array length).

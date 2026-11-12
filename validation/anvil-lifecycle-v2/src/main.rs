@@ -8,6 +8,10 @@
 //! anvil-lifecycle-v2 fetch-circuits   install the non-bundled zkeys the flow scenarios prove
 //!                                     (transact_1x2, transact_2x1; setup.sh; network on the
 //!                                     first run only)
+//! anvil-lifecycle-v2 fork             the v2::flow scenarios on an anvil fork of Sepolia v9
+//!                                     (fork-lifecycle.sh; RPC_URL = the loopback anvil fork,
+//!                                     UPSTREAM_RPC_URL = the Sepolia RPC it forks, read-only,
+//!                                     FORK_BLOCK = its fork block)
 //! ```
 //! Env: `RPC_URL` (default `http://127.0.0.1:8545`), `DEPLOYED` (default `./deployed.json`),
 //! `CIRCUIT_STORE` (default `./.work/circuits`).
@@ -28,7 +32,7 @@ use privacy_pools::v2::Circuit;
 fn usage() -> ! {
     eprintln!(
         "usage: anvil-lifecycle-v2 [all | check [--dump-code DIR] | lifecycle | \
-         tier0 --deposit ADDR --ragequit ADDR --transact-1x1 ADDR | fetch-circuits]"
+         tier0 --deposit ADDR --ragequit ADDR --transact-1x1 ADDR | fetch-circuits | fork]"
     );
     std::process::exit(2)
 }
@@ -42,6 +46,13 @@ async fn main() -> Result<()> {
     let rest = args.get(1..).unwrap_or_default();
     let start = Instant::now();
     match cmd {
+        "fork" => {
+            if !rest.is_empty() {
+                usage();
+            }
+            anvil_lifecycle_v2::fork::run(&anvil_lifecycle_v2::fork::ForkConfig::from_env()?)
+                .await?;
+        }
         "fetch-circuits" => {
             if !rest.is_empty() {
                 usage();

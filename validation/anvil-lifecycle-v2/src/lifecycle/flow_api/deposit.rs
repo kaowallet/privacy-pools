@@ -72,7 +72,7 @@ async fn set_fee_bps(ctx: &Ctx, f: &Flow, token: AlloyAddress, bps: u64) -> Resu
 
 /// Send `prepared`'s deposit with `proof` (after the approvals, if any), check the receipt
 /// exactly and `match_deposit`; returns the recorded deposit.
-pub(super) async fn send_deposit(
+pub async fn send_deposit(
     ctx: &Ctx,
     f: &Flow,
     name: &'static str,
@@ -442,7 +442,7 @@ pub async fn deposits(ctx: &Ctx, f: &mut Flow) -> Result<()> {
     Ok(())
 }
 
-pub(super) async fn send_approvals(ctx: &Ctx, f: &Flow, approvals: &[TxRequest]) -> Result<()> {
+pub async fn send_approvals(ctx: &Ctx, f: &Flow, approvals: &[TxRequest]) -> Result<()> {
     for (i, a) in approvals.iter().enumerate() {
         f.send_tx(ctx, &format!("approval {i}"), &f.kao.actor, a)
             .await?;
