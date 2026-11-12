@@ -18,7 +18,11 @@
 //!    a single scan window does not show older spends);
 //! 2. [`refresh_statuses`] with the root-verified [`AssociationSet`] (or
 //!    `None` when it could not be fetched or verified) and the finalized
-//!    block;
+//!    block. A label **in** the set is approved. A label missing from it is
+//!    "not approved" only if the set is
+//!    [complete](AssociationSet::is_complete); missing from a list that
+//!    merely matched the root, it is treated like an unavailable set (the
+//!    list may have left it out);
 //! 3. read [`spendable`] notes for a spend and [`balances`] for display.
 //!
 //! **After a reorg** from block `from`: `ChainLogs::truncate_from(from)` and
@@ -36,8 +40,8 @@
 //! interoperate.
 //!
 //! **Approval evidence.** `Rejected` means "was approved, label no longer in
-//! the set"; a note whose label was never seen approved and is absent stays
-//! `Pending` ("absence is not a decision"). The evidence is: a previous
+//! the (complete) set"; a note whose label was never seen approved and is
+//! absent stays `Pending` ("absence is not a decision"). The evidence is: a previous
 //! `Active` / `Rejected`; a previous `Spent` (the transact that spent it
 //! proved `P(label)` in the set); a transact output (its transact proved its
 //! label); a restored own exit (it re-enters as `Active`, as in the SDK, so
@@ -78,8 +82,14 @@
 //! - **D5** A transact output (a received note or own change) stays `Pending`
 //!   while the association set is unavailable; the SDK promotes it to
 //!   `ACTIVE` with no ASP evidence. With a verified set Kao matches the SDK:
-//!   in the set → `Active`, absent → `Rejected` (its label was in the set
-//!   when the transact landed).
+//!   in the set → `Active`, absent from a complete set → `Rejected` (its
+//!   label was in the set when the transact landed).
+//! - **D8** A label missing from a set that only matched the root (not
+//!   [complete](AssociationSet::is_complete)) changes nothing: the status is
+//!   kept as if the set were unavailable. The SDK turns such a note
+//!   `REJECTED`, which lets whoever serves the leaves fake a de-approval by
+//!   leaving leaves out (`asp` module docs). The note is still not
+//!   [`spendable`] with that set.
 //! - **D6** A restored exit (own ragequit final but absent from the verified
 //!   chain) with the set unavailable becomes `Pending`, and the record keeps
 //!   `own_exit` until a verified set decides (`Active` / `Rejected`, as the
@@ -119,8 +129,11 @@ pub struct StatusInputs<'a> {
     /// covers** (the SDK's `min(finalized, to)`); `None` when unknown, which
     /// keeps every ragequit `ExitPending`.
     pub finalized: Option<u64>,
-    /// `Some(P(label) ∈ set)` from a root-verified association set; `None`
-    /// when the set could not be fetched or verified (no ASP-driven change).
+    /// [`AssociationSet::label_approval`] from a root-verified association
+    /// set: `Some(true)` in the set, `Some(false)` missing from a complete
+    /// set; `None` when the set could not be fetched or verified, or when the
+    /// label is missing from a set that is not known to be complete (no
+    /// ASP-driven change).
     pub approved: Option<bool>,
     /// The last computed status (persisted). Besides the status to keep
     /// while the set is unavailable, it is the note's approval evidence
@@ -144,9 +157,9 @@ impl<'a> StatusInputs<'a> {
             inserted: Some(&record.inserted),
             spend: record.spent.as_ref(),
             finalized,
-            // contains_label only fails if Poseidon does, which a valid field
+            // label_approval only fails if Poseidon does, which a valid field
             // element cannot make it do; treat a failure as "no ASP evidence".
-            approved: set.and_then(|s| s.contains_label(record.note.label).ok()),
+            approved: set.and_then(|s| s.label_approval(record.note.label).ok().flatten()),
             previous: record.status,
             own_exit: record.own_exit,
         }
@@ -357,8 +370,11 @@ pub fn is_anchored(record: &NoteRecord, state: &StateTree) -> FlowResult<bool> {
 /// `set` is the root-verified association set, or `None` when the latest
 /// fetch failed or did not verify (statuses then keep their last ASP-driven
 /// value — show them as stale, and do not plan a spend until the set is
-/// refreshed). `finalized` is the verified finalized block capped at the last
-/// block the applied activity covers.
+/// refreshed). A label missing from a set that is not
+/// [complete](AssociationSet::is_complete) is handled the same way, note by
+/// note: only a complete set can turn a note `Rejected`. `finalized` is the
+/// verified finalized block capped at the last block the applied activity
+/// covers.
 ///
 /// A record's `own_exit` is forgotten once the exit settled or the note
 /// was spent another way (a recorded spend), or once the exit, found

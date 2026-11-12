@@ -22,6 +22,21 @@
 //!    input (the SDK only fails late, at witness time), and re-read
 //!    `latestASPRoot` right before broadcast: any change means a new proof.
 //!
+//! **What a root match proves.** That every leaf *in* the list is in the
+//! on-chain set: its Merkle proof verifies against `latestASPRoot`. It does
+//! **not** prove the list is whole. A LeanIMT hashes leaves and inner nodes
+//! the same way and promotes a lone right-hand node unchanged, and the chain
+//! stores no leaf count, so a server can replace any right-hand run of
+//! leaves by the inner nodes above them — down to the root alone as a
+//! one-"leaf" list — and still rebuild the exact root. Inclusion is
+//! therefore verified, absence is not: a label missing from a root-matched
+//! list may have been approved all along. [`AssociationSet::is_complete`]
+//! says whether absence can be believed (the list was authenticated by the
+//! on-chain IPFS CID, [`AssociationSet::verify_ipfs`], or the wallet chose
+//! to trust its source, [`AssociationSet::assume_complete`]);
+//! [`AssociationSet::label_approval`] is the three-way answer note statuses
+//! use.
+//!
 //! **Privacy.** Fetch only the whole set (never per-label status in flows:
 //! that names the wallet's deposits to the ASP), pin the ASP public key so a
 //! deposit makes no ASP request, and never call `/association-set/root` (the
@@ -32,6 +47,9 @@
 //!   modulus; the SDK takes anything `BigInt()` parses (`" 123 "`, `"+1"`,
 //!   `"0b101"`, `""` → 0, JSON numbers, values ≥ p reduced by Poseidon);
 //! - an empty set is never accepted (the registry cannot publish root 0);
+//! - a label absent from a root-matched list is "unknown", not "rejected",
+//!   unless the list is complete (see above; the SDK treats every
+//!   root-matched list as the whole set);
 //! - IPFS: only raw / json codec CIDv1 are accepted, and the CID is parsed
 //!   before anything is fetched (the SDK accepts any codec whose digest
 //!   matches the bytes and fetches the placeholder CID first).
@@ -283,6 +301,9 @@ impl UnverifiedSet {
     /// Accept the set only if its root equals `onchain_root` (read from
     /// `ASPRegistry.latestASPRoot()` through a verifying provider).
     ///
+    /// The result proves inclusion only ([`AssociationSet::is_complete`] is
+    /// `false`): see the module docs.
+    ///
     /// A mismatch means the ASP is ahead of or behind the chain (or lying):
     /// re-read the root once and retry; never fall back to the ASP's own
     /// `/association-set/root`. The error is [`FlowError::Crate`] with a
@@ -309,17 +330,22 @@ impl UnverifiedSet {
             tree: self.tree,
             first,
             root: onchain_root,
+            complete: false,
         })
     }
 }
 
 /// A root-verified association set with O(1) label lookup.
 ///
-/// Built only by [`verify`](Self::verify) (or [`UnverifiedSet::verify`]), so
-/// its root equals the on-chain `latestASPRoot` it was checked against.
-/// Duplicate leaves are kept (they are part of the root); lookups use the
-/// **first** occurrence, as the SDK's LeanIMT `indexOf` does, so proofs match
-/// the SDK's.
+/// Built only by [`verify`](Self::verify), [`verify_ipfs`](Self::verify_ipfs)
+/// or [`UnverifiedSet::verify`], so its root equals the on-chain
+/// `latestASPRoot` it was checked against. Duplicate leaves are kept (they
+/// are part of the root); lookups use the **first** occurrence, as the SDK's
+/// LeanIMT `indexOf` does, so proofs match the SDK's.
+///
+/// Every leaf it holds is in the on-chain set. Whether it holds **all** of
+/// them is a separate fact, [`is_complete`](Self::is_complete): only then
+/// does a missing label mean "not approved" (module docs).
 ///
 /// The set is only as fresh as that root: re-read `latestASPRoot` before
 /// broadcasting a spend built from it.
@@ -328,6 +354,7 @@ pub struct AssociationSet {
     tree: LeanImt,
     first: HashMap<Field, usize>,
     root: Field,
+    complete: bool,
 }
 
 impl AssociationSet {
@@ -353,8 +380,54 @@ impl AssociationSet {
     /// **SDK divergence:** an empty set is always refused (the SDK accepts
     /// zero leaves against a zero root, which the registry can never
     /// publish).
+    ///
+    /// The result proves inclusion only: [`is_complete`](Self::is_complete)
+    /// is `false`, because a root match cannot show that no leaves were left
+    /// out (module docs).
     pub fn verify(leaves: Vec<Field>, onchain_root: Field) -> FlowResult<Self> {
         Self::build(leaves)?.verify(onchain_root)
+    }
+
+    /// Accept an IPFS gateway's `body` as the **whole** set: its sha256 must
+    /// equal `cid`'s digest ([`verify_ipfs_leaves`]) and its leaves must
+    /// rebuild `onchain_root`. The result [`is_complete`](Self::is_complete).
+    ///
+    /// `cid` and `onchain_root` must be `ASPRegistry.latestIPFSCID()` and
+    /// `latestASPRoot()` read **at the same block** through a verifying
+    /// provider: the registry stores them together (`updateASPRoot(root,
+    /// cid)`), so the file is the list the ASP committed to on-chain for that
+    /// root, and nobody serving it can leave leaves out.
+    pub fn verify_ipfs(body: &[u8], cid: &IpfsCid, onchain_root: Field) -> FlowResult<Self> {
+        let mut set = Self::verify(verify_ipfs_leaves(body, cid)?, onchain_root)?;
+        set.complete = true;
+        Ok(set)
+    }
+
+    /// Declare this root-matched list to be the whole set, on the wallet's
+    /// own trust in where the leaves came from (its own ASP, a local file, or
+    /// a deliberate decision to believe the ASP's HTTP service as the SDK
+    /// does). After this, a label missing from the list counts as **not
+    /// approved** ([`label_approval`](Self::label_approval)), and note
+    /// statuses can turn `Rejected` on it.
+    ///
+    /// Nothing checks the claim. Whoever serves the leaves can then make any
+    /// approved deposit look de-approved (pushing its owner towards a public
+    /// ragequit) by leaving leaves out, without touching the chain. Prefer
+    /// [`verify_ipfs`](Self::verify_ipfs) where the deployment publishes a
+    /// verifiable CID.
+    #[must_use]
+    pub fn assume_complete(mut self) -> Self {
+        self.complete = true;
+        self
+    }
+
+    /// Whether the list is known to be the whole on-chain set, so that a
+    /// missing label means "not approved": `true` after
+    /// [`verify_ipfs`](Self::verify_ipfs) or
+    /// [`assume_complete`](Self::assume_complete), `false` after a plain root
+    /// match ([`verify`](Self::verify)).
+    pub fn is_complete(&self) -> bool {
+        self.complete
     }
 
     /// The verified root (= the on-chain `latestASPRoot` it was checked against).
@@ -388,11 +461,26 @@ impl AssociationSet {
         self.first.contains_key(&leaf)
     }
 
-    /// Whether the label is approved: `P(label)` is in the set. This is the
-    /// only statement the set makes — absence does not distinguish "under
-    /// review" from "declined".
+    /// Whether `P(label)` is in the list. `true` is verified (the label is
+    /// approved, and [`proof_for_label`](Self::proof_for_label) proves it
+    /// against the on-chain root). `false` means "not approved" only for a
+    /// [complete](Self::is_complete) list — and even then it does not
+    /// distinguish "under review" from "declined". Use
+    /// [`label_approval`](Self::label_approval) to judge a note.
     pub fn contains_label(&self, label: Field) -> FlowResult<bool> {
         Ok(self.contains_leaf(asp_leaf(label)?))
+    }
+
+    /// What the set says about `label`: `Some(true)` approved (in the list),
+    /// `Some(false)` not approved (missing from a
+    /// [complete](Self::is_complete) list), `None` unknown (missing from a
+    /// list that only matched the root: it may have been left out).
+    pub fn label_approval(&self, label: Field) -> FlowResult<Option<bool>> {
+        Ok(match (self.contains_label(label)?, self.complete) {
+            (true, _) => Some(true),
+            (false, true) => Some(false),
+            (false, false) => None,
+        })
     }
 
     /// Array position of the first occurrence of `P(label)`.
@@ -855,7 +943,8 @@ pub fn parse_registry_cid(latest_ipfs_cid: &[u8]) -> FlowResult<IpfsCid> {
 
 /// Check a gateway response against the CID (sha256 of the bytes must equal
 /// the digest), then [`parse_leaves`] it. The result still goes through
-/// [`AssociationSet::verify`] against `latestASPRoot`.
+/// [`AssociationSet::verify`] against `latestASPRoot`;
+/// [`AssociationSet::verify_ipfs`] does both and marks the set complete.
 ///
 /// **SDK divergence:** leaves are parsed as strictly as over HTTP (the SDK's
 /// IPFS schema also takes safe-integer JSON numbers).

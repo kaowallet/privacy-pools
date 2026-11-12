@@ -247,6 +247,11 @@ pub async fn publish(
 /// `AssociationSet::verify` against `latestASPRoot`; and through the IPFS path once the harness
 /// has published (`latestIPFSCID` → `parse_registry_cid` → gateway → `verify_ipfs_leaves`, a
 /// tampered file refused). Before that the live placeholder CID is refused.
+///
+/// A root match alone proves inclusion, not that the list is whole (`AssociationSet::is_complete`).
+/// The returned set is complete: bound to the on-chain CID (`AssociationSet::verify_ipfs`) once
+/// the harness has published one; before that the live placeholder CID leaves only the HTTP
+/// leaves, which the harness (serving them itself from the recorded fixture) declares complete.
 pub async fn fetch_set(ctx: &Ctx, f: &Flow, live_set: &LiveSet) -> Result<AssociationSet> {
     let d = &ctx.deployed;
     let service = AspService::new(ASP_BASE_URL, &d.deployment())?;
@@ -277,6 +282,7 @@ pub async fn fetch_set(ctx: &Ctx, f: &Flow, live_set: &LiveSet) -> Result<Associ
         .lock()
         .map_err(|_| anyhow!("gateway poisoned"))?
         .clone();
+    let mut from_cid = None;
     if published.is_empty() {
         check!(
             flow_asp::parse_registry_cid(&cid_bytes).is_err(),
@@ -302,14 +308,33 @@ pub async fn fetch_set(ctx: &Ctx, f: &Flow, live_set: &LiveSet) -> Result<Associ
             *b = if *b == b'9' { b'8' } else { *b + 1 };
         }
         check!(
-            flow_asp::verify_ipfs_leaves(&tampered, &cid).is_err(),
+            flow_asp::verify_ipfs_leaves(&tampered, &cid).is_err()
+                && AssociationSet::verify_ipfs(&tampered, &cid, root).is_err(),
             "verify_ipfs_leaves accepted a file that is not the CID's"
         );
+        from_cid = Some(AssociationSet::verify_ipfs(file, &cid, root)?);
     }
     let set = AssociationSet::verify(parsed, root)?;
     check!(
         set.root() == root,
         "AssociationSet root is not latestASPRoot"
     );
+    // The root alone is one leaf that rebuilds the root: it verifies, and says nothing about
+    // any label.
+    let collapsed = AssociationSet::verify(vec![root], root)?;
+    check!(
+        !set.is_complete() && !collapsed.is_complete() && collapsed.label_approval(root)? == None,
+        "a root-matched list counts as the whole set"
+    );
+    let set = match from_cid {
+        Some(bound) => {
+            check!(
+                bound.is_complete() && bound.leaves() == set.leaves(),
+                "the CID-bound set differs from the HTTP set"
+            );
+            bound
+        }
+        None => set.assume_complete(),
+    };
     Ok(set)
 }

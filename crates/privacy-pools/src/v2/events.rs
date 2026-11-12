@@ -274,9 +274,20 @@ impl ChainLogs {
     /// must be `state`'s leaves at `startIndex`. A `LeavesInserted` without
     /// its body (a source hiding a spend), a body without one (an invented
     /// deposit), or any mismatch fails the whole call.
+    ///
+    /// The pairs of one transaction nest: `PoolVault.transact` and `ragequit`
+    /// pay out between their `LeavesInserted` and their body event, and a
+    /// contract receiving native ETH can deposit from inside that payout
+    /// (`deposit` has no reentrancy guard). The chain then logs
+    /// `LeavesInserted_outer, LeavesInserted_deposit, Note, Deposited,
+    /// …, Transacted | Ragequit`, so a body closes the **latest** open
+    /// `LeavesInserted` of its transaction, and every one must be closed
+    /// before the transaction's logs end.
     pub fn state_activity(&self, state: &StateTree) -> Result<StateActivity> {
         let mut out = StateActivity::default();
-        let mut open: Option<(&ChainEvent, &[Field], u64)> = None;
+        // The `LeavesInserted` of the current transaction still waiting for
+        // their body, innermost last.
+        let mut open: Vec<(&ChainEvent, &[Field], u64)> = Vec::new();
         for e in &self.events {
             let (kind, commitments, nullifiers): (InsertKind, &[Field], &[Field]) = match &e.event {
                 Event::LeavesInserted {
@@ -284,10 +295,13 @@ impl ChainLogs {
                     start_index,
                     ..
                 } => {
-                    if let Some((prev, _, _)) = open {
-                        return Err(unmatched(prev));
+                    // Operations only nest within one transaction.
+                    if let Some(&(prev, _, _)) = open.last() {
+                        if !same_tx(&prev.meta, &e.meta) {
+                            return Err(unmatched(prev));
+                        }
                     }
-                    open = Some((e, leaves.as_slice(), *start_index));
+                    open.push((e, leaves.as_slice(), *start_index));
                     continue;
                 }
                 Event::Deposited { commitment, .. } => {
@@ -303,16 +317,14 @@ impl ChainLogs {
                 }
                 _ => continue,
             };
-            let Some((inserted, leaves, start)) = open.take() else {
+            let Some((inserted, leaves, start)) = open.pop() else {
                 return Err(Error::Chain(format!(
                     "pool event at {} has no LeavesInserted before it in its transaction \
                      (invented or reordered logs)",
                     at(&e.meta)
                 )));
             };
-            if inserted.meta.tx_hash != e.meta.tx_hash
-                || inserted.meta.position.block != e.meta.position.block
-            {
+            if !same_tx(&inserted.meta, &e.meta) {
                 return Err(unmatched(inserted));
             }
             let ts = e
@@ -356,8 +368,8 @@ impl ChainLogs {
                     .or_insert(entry(commitments.len() + j));
             }
         }
-        match open {
-            Some((prev, _, _)) => Err(unmatched(prev)),
+        match open.last() {
+            Some(&(prev, _, _)) => Err(unmatched(prev)),
             None => Ok(out),
         }
     }
@@ -451,6 +463,10 @@ fn check_held(tree: &StateTree, leaves: &[Field], start: u64) -> Result<()> {
             tree.size()
         ))),
     }
+}
+
+fn same_tx(a: &LogMeta, b: &LogMeta) -> bool {
+    a.tx_hash == b.tx_hash && a.position.block == b.position.block
 }
 
 fn unmatched(e: &ChainEvent) -> Error {

@@ -73,7 +73,7 @@ pub use discovery::{
     asp_ciphertext, discover, open, seal, DiscoveredNote, NotePayload, SealEntropy, ValueWidth,
 };
 #[cfg(feature = "download")]
-pub use download::DownloadProgress;
+pub use download::{DownloadProgress, STALL_TIMEOUT};
 pub use eip712::{
     address_hash, secret_derivation_digest, secret_derivation_typed_data, SetAuthPolicy,
     APP_IDENTIFIER, SECRET_DERIVATION_PURPOSE,

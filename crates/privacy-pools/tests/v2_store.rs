@@ -326,3 +326,228 @@ fn download_rejects_tampered_bytes_bad_status_and_cancel() {
     ));
     assert!(dir_entries(&store).is_empty());
 }
+
+/// A reader that hands out `data` in `chunk`-sized reads and, before read
+/// number `pause_at`, signals `reached` and waits for `resume`.
+struct Gated {
+    data: Vec<u8>,
+    pos: usize,
+    chunk: usize,
+    reads: usize,
+    pause_at: usize,
+    reached: std::sync::mpsc::Sender<()>,
+    resume: std::sync::mpsc::Receiver<()>,
+}
+
+impl std::io::Read for Gated {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        if self.reads == self.pause_at {
+            let _ = self.reached.send(());
+            let _ = self.resume.recv();
+        }
+        self.reads += 1;
+        let n = self.chunk.min(self.data.len() - self.pos).min(buf.len());
+        buf[..n].copy_from_slice(&self.data[self.pos..self.pos + n]);
+        self.pos += n;
+        Ok(n)
+    }
+}
+
+/// Audit finding: two installs of one artifact shared `<file>.part`; the
+/// second truncated the first's file, the first's stream hash still passed,
+/// and it renamed a mix of both streams into place while returning `Ok`.
+/// Each install now writes its own temporary file.
+#[test]
+fn concurrent_installs_of_one_artifact_do_not_mix() {
+    use std::sync::mpsc;
+    use std::thread;
+
+    let store = empty_store("concurrent");
+    let source = zkey_source(v2::Circuit::Deposit);
+    let good = fs::read(artifacts().join(&source.file)).unwrap();
+    let half = good.len() / 2;
+
+    // A: the correct bytes, paused after the first half.
+    let (a_reached_tx, a_reached) = mpsc::channel();
+    let (a_resume, a_resume_rx) = mpsc::channel();
+    let a = {
+        let (store, source, data) = (store.clone(), source.clone(), good.clone());
+        thread::spawn(move || {
+            let reader = Gated {
+                data,
+                pos: 0,
+                chunk: half,
+                reads: 0,
+                pause_at: 1,
+                reached: a_reached_tx,
+                resume: a_resume_rx,
+            };
+            store.install_from_reader(&source, reader, |_| ControlFlow::Continue(()))
+        })
+    };
+    a_reached.recv().unwrap();
+
+    // B: a second install of the same artifact with other bytes (a second
+    // window, a retry, a stream someone tampered with), paused after writing.
+    let (b_reached_tx, b_reached) = mpsc::channel();
+    let (b_resume, b_resume_rx) = mpsc::channel();
+    let b = {
+        let (store, source, len) = (store.clone(), source.clone(), good.len());
+        thread::spawn(move || {
+            let reader = Gated {
+                data: vec![0xEE; len],
+                pos: 0,
+                chunk: 4096,
+                reads: 0,
+                pause_at: 1,
+                reached: b_reached_tx,
+                resume: b_resume_rx,
+            };
+            store.install_from_reader(&source, reader, |_| ControlFlow::Continue(()))
+        })
+    };
+    b_reached.recv().unwrap();
+
+    // Both are mid-install, each in its own temporary file.
+    let parts: Vec<String> = dir_entries(&store)
+        .into_iter()
+        .filter(|n| n.ends_with(".part"))
+        .collect();
+    assert_eq!(parts.len(), 2, "{parts:?}");
+    assert!(parts.iter().all(|n| n.starts_with(&source.file)), "{parts:?}");
+
+    // A finishes: what it reports installed is exactly what it verified.
+    a_resume.send(()).unwrap();
+    a.join().unwrap().unwrap();
+    assert_eq!(fs::read(store.dir().join(&source.file)).unwrap(), good);
+
+    // B fails its own check and takes nothing with it.
+    b_resume.send(()).unwrap();
+    assert!(matches!(b.join().unwrap(), Err(Error::Artifact(_))));
+    assert_eq!(fs::read(store.dir().join(&source.file)).unwrap(), good);
+    assert_eq!(dir_entries(&store), vec![source.file.clone()]);
+}
+
+/// A temporary file is created exclusively: a link planted at a guessable
+/// name is neither followed nor overwritten, and a leftover from the old
+/// fixed name is left alone until it is stale.
+#[cfg(unix)]
+#[test]
+fn install_never_writes_through_a_planted_link() {
+    let store = empty_store("planted-link");
+    let source = zkey_source(v2::Circuit::Deposit);
+    let good = fs::read(artifacts().join(&source.file)).unwrap();
+    fs::create_dir_all(store.dir()).unwrap();
+    let victim = store.dir().join("victim.db");
+    fs::write(&victim, b"wallet data").unwrap();
+    std::os::unix::fs::symlink(&victim, store.dir().join(format!("{}.part", source.file)))
+        .unwrap();
+
+    store.install(&source, &good).unwrap();
+    assert_eq!(fs::read(&victim).unwrap(), b"wallet data");
+    assert_eq!(fs::read(store.dir().join(&source.file)).unwrap(), good);
+}
+
+/// A server that sends the headers and `sent` of `declared` body bytes, then
+/// goes silent with the connection open.
+#[cfg(feature = "download")]
+fn serve_stalling(declared: u64, sent: Vec<u8>) -> String {
+    use std::io::{Read, Write};
+    use std::net::TcpListener;
+    use std::thread;
+
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = listener.local_addr().unwrap();
+    thread::spawn(move || {
+        let mut open = Vec::new();
+        for stream in listener.incoming() {
+            let Ok(mut stream) = stream else { continue };
+            let mut buf = [0u8; 2048];
+            let _ = stream.read(&mut buf);
+            let head = format!("HTTP/1.1 200 OK\r\nContent-Length: {declared}\r\n\r\n");
+            let _ = stream.write_all(head.as_bytes());
+            let _ = stream.write_all(&sent);
+            let _ = stream.flush();
+            open.push(stream); // never closed
+        }
+    });
+    format!("http://{addr}/groth16_pkey.zkey")
+}
+
+/// Audit finding: a body that stopped arriving blocked `download_with`
+/// forever (no body timeout), and the cancel callback, only called after a
+/// read, was never reached.
+#[cfg(feature = "download")]
+#[test]
+fn a_stalled_download_times_out_and_can_be_cancelled() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::{mpsc, Arc};
+    use std::thread;
+    use std::time::{Duration, Instant};
+
+    let source = zkey_source(v2::Circuit::Deposit);
+    let bytes = fs::read(artifacts().join(&source.file)).unwrap();
+    let prefix = bytes[..1000].to_vec();
+    // Only connect and header timeouts, as `download` set before the fix.
+    let agent = || {
+        privacy_pools::ureq::Agent::new_with_config(
+            privacy_pools::ureq::Agent::config_builder()
+                .timeout_connect(Some(Duration::from_secs(5)))
+                .timeout_recv_response(Some(Duration::from_secs(5)))
+                .build(),
+        )
+    };
+
+    // No data for the stall timeout: an error, nothing installed.
+    let store = empty_store("download-stall");
+    let local = with_url(source.clone(), serve_stalling(source.bytes, prefix.clone()));
+    let started = Instant::now();
+    let mut seen = Vec::new();
+    let e = store
+        .download_with_stall_timeout(
+            &agent(),
+            std::slice::from_ref(&local),
+            Duration::from_secs(1),
+            |p| {
+                seen.push(p.file_done);
+                ControlFlow::Continue(())
+            },
+        )
+        .unwrap_err();
+    assert!(
+        matches!(&e, Error::Download(m) if m.contains("no data for 1 s after 1000 of")),
+        "{e}"
+    );
+    assert!(started.elapsed() < Duration::from_secs(10));
+    // Progress kept being reported while nothing arrived.
+    assert!(seen.iter().filter(|&&d| d == 1000).count() >= 2, "{seen:?}");
+    assert!(dir_entries(&store).is_empty());
+
+    // A cancel during the stall is seen within a tick, long before the
+    // (default, 60 s) stall timeout.
+    assert_eq!(v2::STALL_TIMEOUT, Duration::from_secs(60));
+    let store = empty_store("download-stall-cancel");
+    let local = with_url(source.clone(), serve_stalling(source.bytes, prefix));
+    let cancel = Arc::new(AtomicBool::new(false));
+    let (done_tx, done) = mpsc::channel();
+    {
+        let (store, cancel, agent) = (store.clone(), cancel.clone(), agent());
+        thread::spawn(move || {
+            let r = store.download_with(&agent, std::slice::from_ref(&local), |_| {
+                if cancel.load(Ordering::SeqCst) {
+                    ControlFlow::Break(())
+                } else {
+                    ControlFlow::Continue(())
+                }
+            });
+            let _ = done_tx.send(r);
+        });
+    }
+    thread::sleep(Duration::from_secs(1));
+    cancel.store(true, Ordering::SeqCst);
+    let r = done
+        .recv_timeout(Duration::from_secs(5))
+        .expect("download_with returns soon after a cancel during a stall");
+    assert!(matches!(r, Err(Error::Cancelled)), "{r:?}");
+    assert!(dir_entries(&store).is_empty());
+}

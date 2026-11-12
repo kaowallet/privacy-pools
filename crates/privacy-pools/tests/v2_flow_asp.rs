@@ -962,3 +962,123 @@ fn service_url_host_and_port_are_parsed_exactly() {
         assert!(details_url(bad, 1).is_err(), "{bad}");
     }
 }
+
+/// The text of the raw-codec CIDv1 of `body` (sha2-256), as an ASP would
+/// publish it in `updateASPRoot(root, cid)`.
+fn raw_cid_of(body: &[u8]) -> String {
+    let mut bytes = vec![0x01, CODEC_RAW as u8, 0x12, 0x20];
+    bytes.extend_from_slice(&Sha256::digest(body));
+    const ALPHABET: &[u8; 32] = b"abcdefghijklmnopqrstuvwxyz234567";
+    let mut out = String::from("b");
+    let (mut acc, mut bits) = (0u32, 0u32);
+    for b in bytes {
+        acc = (acc << 8) | u32::from(b);
+        bits += 8;
+        while bits >= 5 {
+            bits -= 5;
+            out.push(ALPHABET[((acc >> bits) & 31) as usize] as char);
+        }
+        acc &= (1 << bits) - 1;
+    }
+    if bits > 0 {
+        out.push(ALPHABET[((acc << (5 - bits)) & 31) as usize] as char);
+    }
+    out
+}
+
+/// Audit finding: a LeanIMT root does not commit to the leaf count or to
+/// leaf-versus-node, so a server can serve inner nodes in place of leaves and
+/// still rebuild `latestASPRoot` — the root alone, a whole inner level, or the
+/// honest leaves with a right-hand run collapsed. Such a list must verify for
+/// what it is (every real leaf in it is in the set) but never prove a label
+/// absent.
+#[test]
+fn a_root_match_does_not_prove_the_list_is_whole() {
+    let labels: Vec<Field> = (1..=8u64).map(|i| Field::from(1_000 + i)).collect();
+    let leaves: Vec<Field> = labels.iter().map(|l| note::asp_leaf(*l).unwrap()).collect();
+    let node = |range: std::ops::Range<usize>| {
+        LeanImt::from_leaves(&leaves[range])
+            .unwrap()
+            .root()
+            .unwrap()
+    };
+    let root = node(0..8);
+
+    let honest = AssociationSet::verify(leaves.clone(), root).unwrap();
+    assert!(!honest.is_complete(), "a root match alone is not completeness");
+    for l in &labels {
+        assert_eq!(honest.label_approval(*l).unwrap(), Some(true));
+    }
+
+    let forged: Vec<(&str, Vec<Field>, usize)> = vec![
+        ("the root as the only leaf", vec![root], 0),
+        (
+            "a whole inner level",
+            vec![node(0..2), node(2..4), node(4..6), node(6..8)],
+            0,
+        ),
+        (
+            "the last four leaves collapsed into their node",
+            [&leaves[..4], &[node(4..8)]].concat(),
+            4,
+        ),
+        (
+            "the last two leaves collapsed",
+            [&leaves[..6], &[node(6..8)]].concat(),
+            6,
+        ),
+    ];
+    for (what, served, kept) in forged {
+        let body = render_body(&served);
+        let set = AssociationSet::verify(parse_leaves(&body).unwrap(), root)
+            .unwrap_or_else(|e| panic!("{what}: {e}"));
+        assert_eq!(set.root(), root, "{what}");
+        assert!(!set.is_complete(), "{what}");
+        for (i, l) in labels.iter().enumerate() {
+            if i < kept {
+                // Real leaves left in the list are still provably in the set,
+                // with the proof the honest list gives.
+                assert_eq!(set.label_approval(*l).unwrap(), Some(true), "{what}");
+                assert_eq!(
+                    set.proof_for_label(*l).unwrap(),
+                    honest.proof_for_label(*l).unwrap(),
+                    "{what}"
+                );
+            } else {
+                // A hidden label is unknown, never "not approved".
+                assert!(!set.contains_label(*l).unwrap(), "{what}");
+                assert_eq!(set.label_approval(*l).unwrap(), None, "{what}");
+            }
+        }
+    }
+}
+
+/// Absence is believed from a list authenticated by the on-chain CID, or one
+/// the wallet declares complete — and a CID-bound body cannot be swapped for
+/// a collapsed list.
+#[test]
+fn completeness_comes_from_the_onchain_cid_or_the_wallets_own_trust() {
+    let labels: Vec<Field> = (1..=8u64).map(|i| Field::from(2_000 + i)).collect();
+    let leaves: Vec<Field> = labels.iter().map(|l| note::asp_leaf(*l).unwrap()).collect();
+    let root = LeanImt::from_leaves(&leaves).unwrap().root().unwrap();
+    let outsider = Field::from(9_999u64);
+
+    let body = render_body(&leaves);
+    let cid = parse_registry_cid(raw_cid_of(&body).as_bytes()).unwrap();
+    let set = AssociationSet::verify_ipfs(&body, &cid, root).unwrap();
+    assert!(set.is_complete());
+    assert_eq!(set.label_approval(labels[0]).unwrap(), Some(true));
+    assert_eq!(set.label_approval(outsider).unwrap(), Some(false));
+
+    // The collapsed list rebuilds the root but is not the committed file.
+    let collapsed = render_body(&[root]);
+    is_invalid(AssociationSet::verify_ipfs(&collapsed, &cid, root));
+    // The committed file against another root is a mismatch.
+    is_mismatch(AssociationSet::verify_ipfs(&body, &cid, outsider));
+
+    let trusted = AssociationSet::verify(leaves, root).unwrap();
+    assert_eq!(trusted.label_approval(outsider).unwrap(), None);
+    let trusted = trusted.assume_complete();
+    assert!(trusted.is_complete());
+    assert_eq!(trusted.label_approval(outsider).unwrap(), Some(false));
+}

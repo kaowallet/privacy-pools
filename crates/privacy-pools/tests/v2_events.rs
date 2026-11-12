@@ -5,7 +5,9 @@
 
 mod v2_common;
 
-use privacy_pools::v2::{note, ChainEvent, ChainLogs, Event, LogMeta, LogPosition, StateTree};
+use privacy_pools::v2::{
+    note, ChainEvent, ChainLogs, Event, InsertKind, LogMeta, LogPosition, StateTree,
+};
 use privacy_pools::{Address, Error, Field};
 use v2_common::{anchored, pos, with_leaves};
 
@@ -476,4 +478,232 @@ fn viewing_key_is_the_latest_registration() {
     assert_eq!(logs.viewing_key(A), Some([0x33; 32]));
     // Auth policies and viewing keys do not mix.
     assert_eq!(logs.auth_digest(A), None);
+}
+
+// --- nested operations ------------------------------------------------------------
+
+/// One transaction's logs, in emission order, with `LeavesInserted` emitted as
+/// PoolVault does (root and start index from the running tree).
+struct Tx<'a> {
+    tree: &'a mut privacy_pools::LeanImt,
+    block: u64,
+    hash: u8,
+    out: Vec<ChainEvent>,
+}
+
+impl Tx<'_> {
+    fn log(&mut self, event: Event) {
+        self.out.push(ChainEvent {
+            meta: LogMeta {
+                position: LogPosition {
+                    block: self.block,
+                    log_index: self.out.len() as u64,
+                },
+                tx_hash: [self.hash; 32],
+                block_timestamp: Some(1_700_000_000 + 12 * self.block),
+            },
+            event,
+        });
+    }
+
+    fn ts(&self) -> u64 {
+        1_700_000_000 + 12 * self.block
+    }
+
+    fn leaves_inserted(&mut self, leaves: Vec<Field>) {
+        let start_index = self.tree.size() as u64;
+        self.tree.insert_many(&leaves).unwrap();
+        let root = self.tree.root().unwrap();
+        self.log(Event::LeavesInserted {
+            leaves,
+            root,
+            start_index,
+        });
+    }
+
+    fn open_commitment(&mut self, c: u64) {
+        let leaf = note::commitment_leaf(f(c), self.ts()).unwrap();
+        self.leaves_inserted(vec![leaf]);
+    }
+
+    fn open_nullifier(&mut self, n: u64) {
+        let leaf = note::nullifier_leaf(f(n), self.ts()).unwrap();
+        self.leaves_inserted(vec![leaf]);
+    }
+
+    fn note(&mut self) {
+        self.log(Event::Note {
+            hint: [7; 32],
+            data: vec![1, 2, 3],
+        });
+    }
+
+    fn deposited(&mut self, c: u64) {
+        self.log(Event::Deposited {
+            commitment: f(c),
+            asset: ETH,
+            value: 1,
+        });
+    }
+
+    fn ragequit(&mut self, commitment: u64, nullifier: u64) {
+        self.log(Event::Ragequit {
+            ragequitter: A,
+            asset: ETH,
+            value: 1,
+            commitment: f(commitment),
+            nullifier: f(nullifier),
+            label: f(5),
+        });
+    }
+
+    /// `deposit(c)`: `LeavesInserted, Note, Deposited`.
+    fn deposit(&mut self, c: u64) {
+        self.open_commitment(c);
+        self.note();
+        self.deposited(c);
+    }
+}
+
+fn logs_of_txs(txs: Vec<Vec<ChainEvent>>) -> ChainLogs {
+    let mut logs = ChainLogs::new();
+    logs.extend(txs.into_iter().flatten());
+    logs
+}
+
+/// Audit finding: `PoolVault.ragequit` and `transact` pay out between their
+/// `LeavesInserted` and their body event, and a contract receiving native ETH
+/// can call `Entrypoint.deposit` from the payout (`deposit` has no reentrancy
+/// guard). The chain then logs `LeavesInserted, LeavesInserted, Note,
+/// Deposited, Ragequit` in one transaction (checked on the v1.0.2 contracts).
+/// Such logs are honest and must not stop every wallet's sync.
+#[test]
+fn state_activity_pairs_a_deposit_nested_in_a_payout() {
+    let mut tree = privacy_pools::LeanImt::new();
+    let tx = |block, hash, tree: &mut privacy_pools::LeanImt, build: &dyn Fn(&mut Tx)| {
+        let mut tx = Tx {
+            tree,
+            block,
+            hash,
+            out: Vec::new(),
+        };
+        build(&mut tx);
+        tx.out
+    };
+
+    let first = tx(10, 1, &mut tree, &|t| t.deposit(111));
+    // The ragequit of 111 with two deposits made from inside its payout.
+    let nested = tx(11, 2, &mut tree, &|t| {
+        t.open_nullifier(999);
+        t.deposit(222);
+        t.deposit(223);
+        t.ragequit(111, 999);
+    });
+    let after = tx(12, 3, &mut tree, &|t| t.deposit(333));
+
+    let logs = logs_of_txs(vec![first, nested, after]);
+    let state = logs.state_tree().unwrap();
+    assert_eq!(state.root(), tree.root());
+    let activity = logs.state_activity(&state).unwrap();
+
+    let c = |x: u64| activity.commitments[&f(x)];
+    assert_eq!(activity.commitments.len(), 4);
+    assert_eq!(activity.nullifiers.len(), 1);
+    assert_eq!((c(111).kind, c(111).leaf_index), (InsertKind::Deposit, 0));
+    assert_eq!((c(222).kind, c(222).leaf_index), (InsertKind::Deposit, 2));
+    assert_eq!((c(223).kind, c(223).leaf_index), (InsertKind::Deposit, 3));
+    assert_eq!((c(333).kind, c(333).leaf_index), (InsertKind::Deposit, 4));
+    let n = activity.nullifiers[&f(999)];
+    assert_eq!((n.kind, n.leaf_index), (InsertKind::Ragequit, 1));
+    // Each entry carries its own body log, not the one that happened to follow
+    // its LeavesInserted.
+    assert_eq!(c(222).meta.position.log_index, 3);
+    assert_eq!(n.meta.position.log_index, 7);
+}
+
+/// Nesting does not loosen the checks: every `LeavesInserted` still needs its
+/// own body in its own transaction, and each body must match the leaves of
+/// the one it closes.
+#[test]
+fn nested_pairing_still_rejects_hidden_and_mismatched_operations() {
+    let build = |build: &dyn Fn(&mut Tx), then: &dyn Fn(&mut Tx)| {
+        let mut tree = privacy_pools::LeanImt::new();
+        let mut a = Tx {
+            tree: &mut tree,
+            block: 11,
+            hash: 2,
+            out: Vec::new(),
+        };
+        build(&mut a);
+        let first = a.out;
+        let mut b = Tx {
+            tree: &mut tree,
+            block: 12,
+            hash: 3,
+            out: Vec::new(),
+        };
+        then(&mut b);
+        let logs = logs_of_txs(vec![first, b.out]);
+        let state = logs.state_tree().unwrap();
+        logs.state_activity(&state)
+    };
+    let err = |r: privacy_pools::Result<privacy_pools::v2::StateActivity>| match r {
+        Err(Error::Chain(m)) => m,
+        other => panic!("expected a chain error, got {other:?}"),
+    };
+
+    // The outer body is withheld (a hidden spend): caught when the next
+    // transaction starts.
+    let m = err(build(
+        &|t| {
+            t.open_nullifier(999);
+            t.deposit(222);
+        },
+        &|t| t.deposit(333),
+    ));
+    assert!(m.contains("block 11 log 0"), "{m}");
+
+    // ...and when the logs end.
+    let m = err(build(
+        &|t| {
+            t.open_nullifier(999);
+            t.deposit(222);
+        },
+        &|_| {},
+    ));
+    assert!(m.contains("block 11 log 0"), "{m}");
+
+    // The inner body is withheld: the outer body then closes the inner
+    // LeavesInserted, whose leaves it does not match.
+    let m = err(build(
+        &|t| {
+            t.open_nullifier(999);
+            t.open_commitment(222);
+            t.ragequit(111, 999);
+        },
+        &|_| {},
+    ));
+    assert!(m.contains("does not match the leaves"), "{m}");
+
+    // Bodies in the wrong order for their LeavesInserted.
+    let m = err(build(
+        &|t| {
+            t.open_nullifier(999);
+            t.open_commitment(222);
+            t.ragequit(111, 999);
+            t.deposited(222);
+        },
+        &|_| {},
+    ));
+    assert!(m.contains("does not match the leaves"), "{m}");
+
+    // A body with no LeavesInserted left to close.
+    let m = err(build(
+        &|t| {
+            t.deposit(222);
+            t.deposited(223);
+        },
+        &|_| {},
+    ));
+    assert!(m.contains("no LeavesInserted before it"), "{m}");
 }

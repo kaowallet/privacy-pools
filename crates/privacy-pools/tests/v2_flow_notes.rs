@@ -702,8 +702,15 @@ fn chain() -> Chain {
     }
 }
 
-/// The set approving LA and LC (not LB).
+/// The whole set approving `labels` (and someone else's): known complete, so
+/// a label missing from it is "not approved".
 fn set_for(labels: &[Field]) -> AssociationSet {
+    root_matched_set_for(labels).assume_complete()
+}
+
+/// The same leaves as a set that only matched the root (what a plain HTTP
+/// fetch gives): inclusion is proven, absence is not.
+fn root_matched_set_for(labels: &[Field]) -> AssociationSet {
     let mut leaves: Vec<Field> = labels.iter().map(|l| note::asp_leaf(*l).unwrap()).collect();
     leaves.push(Field::from(424242u64)); // someone else's
     let root = LeanImt::from_leaves(&leaves).unwrap().root().unwrap();
@@ -1390,4 +1397,52 @@ fn spendable_takes_one_accounts_records() {
     // Release builds: no owner filter (each list must be one account's).
     let got = spendable(&[mine, theirs], &set, NATIVE_ASSET, &none);
     assert_eq!(got.len(), 2);
+}
+
+/// D8: a label missing from a set that only matched the root is no evidence —
+/// whoever serves the leaves can leave leaves out and still match the root
+/// (`v2_flow_asp.rs`, `a_root_match_does_not_prove_the_list_is_whole`). The
+/// status is kept as with an unavailable set; the note is still not spendable
+/// with that set. Only a complete set turns it `Rejected`.
+#[test]
+fn absence_from_a_root_matched_set_does_not_reject() {
+    let ch = chain();
+    let (_, _, full) = anchored(ch.events[..3].to_vec());
+    let none = HashSet::new();
+    let approved = root_matched_set_for(&[ch.a.label]);
+    let without = root_matched_set_for(&[ch.c.label]);
+    assert!(!approved.is_complete() && !without.is_complete());
+
+    // Inclusion needs no completeness: Pending -> Active.
+    let mut records = vec![NoteRecord::from_discovered(&discovered(ch.a, &full))];
+    refresh_statuses(&mut records, Some(&approved), Some(15));
+    assert_eq!(records[0].status, Active);
+    assert_eq!(spendable(&records, &approved, NATIVE_ASSET, &none).len(), 1);
+
+    // The label is missing from a root-matched list: nothing changes, and the
+    // note cannot be spent against that list.
+    let inputs = StatusInputs::for_record(&records[0], Some(&without), Some(15));
+    assert_eq!(inputs.approved, None);
+    refresh_statuses(&mut records, Some(&without), Some(15));
+    assert_eq!(records[0].status, Active);
+    assert!(spendable(&records, &without, NATIVE_ASSET, &none).is_empty());
+    assert_eq!(
+        balances(&records, &none)[&NATIVE_ASSET].rejected,
+        0,
+        "no forged de-approval"
+    );
+
+    // A never-approved note stays Pending either way.
+    let mut fresh = vec![NoteRecord::from_discovered(&discovered(ch.a, &full))];
+    refresh_statuses(&mut fresh, Some(&without), Some(15));
+    assert_eq!(fresh[0].status, Pending);
+
+    // The same list, known complete: the de-approval is believed.
+    let complete = without.clone().assume_complete();
+    assert_eq!(
+        StatusInputs::for_record(&records[0], Some(&complete), Some(15)).approved,
+        Some(false)
+    );
+    refresh_statuses(&mut records, Some(&complete), Some(15));
+    assert_eq!(records[0].status, Rejected);
 }

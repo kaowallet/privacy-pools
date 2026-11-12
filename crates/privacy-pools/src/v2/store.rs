@@ -4,6 +4,8 @@ use std::fs;
 use std::io::{ErrorKind, Read, Write};
 use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use sha2::{Digest, Sha256};
 
@@ -151,6 +153,12 @@ impl CircuitStore {
     /// gets the bytes written so far; returning `Break` cancels with
     /// [`Error::Cancelled`].
     ///
+    /// Each call writes to its own temporary file (created exclusively, so
+    /// never through a planted link) and renames it into place only after its
+    /// own bytes verified, so concurrent installs of one artifact — two
+    /// threads, two processes sharing the directory — cannot mix their bytes:
+    /// each either installs a verified file or fails.
+    ///
     /// This is the seam for wallets that bring their own HTTP client.
     pub fn install_from_reader(
         &self,
@@ -158,42 +166,90 @@ impl CircuitStore {
         mut reader: impl Read,
         mut on_bytes: impl FnMut(u64) -> ControlFlow<()>,
     ) -> Result<()> {
-        fs::create_dir_all(&self.dir)?;
-        let part = self.dir.join(format!("{}.part", source.file));
-        let result = (|| {
-            let mut out = fs::File::create(&part)?;
-            let mut hasher = Sha256::new();
-            let mut written = 0u64;
-            let mut buf = vec![0u8; 1 << 16];
-            loop {
-                let n = match reader.read(&mut buf) {
-                    Ok(0) => break,
-                    Ok(n) => n,
-                    Err(e) if e.kind() == ErrorKind::Interrupted => continue,
-                    Err(e) => return Err(Error::Io(e)),
-                };
-                written += n as u64;
-                if written > source.bytes {
-                    return Err(Error::Artifact(format!(
-                        "{} is larger than the pinned {} bytes",
-                        source.file, source.bytes
-                    )));
-                }
-                hasher.update(&buf[..n]);
-                out.write_all(&buf[..n])?;
-                if on_bytes(written).is_break() {
-                    return Err(Error::Cancelled);
-                }
+        let mut part = self.begin_install(source)?;
+        let mut buf = vec![0u8; 1 << 16];
+        loop {
+            let n = match reader.read(&mut buf) {
+                Ok(0) => break,
+                Ok(n) => n,
+                Err(e) if e.kind() == ErrorKind::Interrupted => continue,
+                Err(e) => return Err(Error::Io(e)),
+            };
+            let written = part.write(&buf[..n])?;
+            if on_bytes(written).is_break() {
+                return Err(Error::Cancelled);
             }
-            check_digest(source, written, &hasher.finalize())?;
-            out.sync_all()?;
-            Ok(())
-        })();
-        match result {
-            Ok(()) => Ok(fs::rename(&part, self.dir.join(&source.file))?),
-            Err(e) => {
-                let _ = fs::remove_file(&part);
-                Err(e)
+        }
+        part.commit()
+    }
+
+    /// Open a temporary file for an install of `source`. Dropping the result
+    /// without [`PartFile::commit`] deletes it.
+    pub(super) fn begin_install<'a>(&self, source: &'a ArtifactSource) -> Result<PartFile<'a>> {
+        fs::create_dir_all(&self.dir)?;
+        self.sweep_stale_parts(source);
+        static COUNTER: AtomicU64 = AtomicU64::new(0);
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |d| d.as_nanos());
+        for _ in 0..16 {
+            // Unique per process (pid), per call (counter) and across restarts
+            // that reuse a pid (clock); `create_new` settles any collision
+            // left and refuses an existing path, links included.
+            let path = self.dir.join(format!(
+                "{}.{}-{nanos:x}-{}.part",
+                source.file,
+                std::process::id(),
+                COUNTER.fetch_add(1, Ordering::Relaxed)
+            ));
+            match fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&path)
+            {
+                Ok(file) => {
+                    return Ok(PartFile {
+                        source,
+                        file: Some(file),
+                        path,
+                        dest: self.dir.join(&source.file),
+                        hasher: Sha256::new(),
+                        written: 0,
+                    })
+                }
+                Err(e) if e.kind() == ErrorKind::AlreadyExists => continue,
+                Err(e) => return Err(Error::Io(e)),
+            }
+        }
+        Err(Error::Artifact(format!(
+            "could not create a temporary file for {} in {}",
+            source.file,
+            self.dir.display()
+        )))
+    }
+
+    /// Delete temporary files of `source` that nothing has written to for
+    /// [`STALE_PART_AGE`]: what a crashed or killed install left behind (a
+    /// live install writes far more often than that). Best effort.
+    fn sweep_stale_parts(&self, source: &ArtifactSource) {
+        let Ok(entries) = fs::read_dir(&self.dir) else {
+            return;
+        };
+        let prefix = format!("{}.", source.file);
+        for entry in entries.flatten() {
+            let name = entry.file_name();
+            let Some(name) = name.to_str() else { continue };
+            if !(name.starts_with(&prefix) && name.ends_with(".part")) {
+                continue;
+            }
+            let stale = entry
+                .metadata()
+                .and_then(|m| m.modified())
+                .ok()
+                .and_then(|modified| modified.elapsed().ok())
+                .is_some_and(|idle| idle >= STALE_PART_AGE);
+            if stale {
+                let _ = fs::remove_file(entry.path());
             }
         }
     }
@@ -247,6 +303,66 @@ impl CircuitStore {
             return Err(e);
         }
         Ok(bytes.into())
+    }
+}
+
+/// How long a temporary install file may sit unwritten before another install
+/// of the same artifact deletes it as abandoned.
+const STALE_PART_AGE: Duration = Duration::from_secs(60 * 60);
+
+/// One install in progress: a private temporary file next to the final path,
+/// hashed as it is written. Dropped without [`commit`](Self::commit), the
+/// file is deleted.
+pub(super) struct PartFile<'a> {
+    source: &'a ArtifactSource,
+    /// `None` once committed or abandoned.
+    file: Option<fs::File>,
+    path: PathBuf,
+    dest: PathBuf,
+    hasher: Sha256,
+    written: u64,
+}
+
+impl PartFile<'_> {
+    /// Append `bytes`, refusing to go past the pinned size. Returns the bytes
+    /// written so far.
+    pub(super) fn write(&mut self, bytes: &[u8]) -> Result<u64> {
+        let written = self.written.saturating_add(bytes.len() as u64);
+        if written > self.source.bytes {
+            return Err(Error::Artifact(format!(
+                "{} is larger than the pinned {} bytes",
+                self.source.file, self.source.bytes
+            )));
+        }
+        let file = self.file.as_mut().expect("open until commit");
+        file.write_all(bytes)?;
+        self.hasher.update(bytes);
+        self.written = written;
+        Ok(written)
+    }
+
+    /// Check the size and sha256 of what was written, then move the file to
+    /// its final path (replacing any file there).
+    pub(super) fn commit(mut self) -> Result<()> {
+        check_digest(self.source, self.written, &self.hasher.clone().finalize())?;
+        let file = self.file.take().expect("open until commit");
+        file.sync_all()?;
+        drop(file);
+        if let Err(e) = fs::rename(&self.path, &self.dest) {
+            let _ = fs::remove_file(&self.path);
+            return Err(Error::Io(e));
+        }
+        Ok(())
+    }
+}
+
+impl Drop for PartFile<'_> {
+    fn drop(&mut self) {
+        // Still open: the install failed or was cancelled before `commit`
+        // moved the file away.
+        if self.file.take().is_some() {
+            let _ = fs::remove_file(&self.path);
+        }
     }
 }
 

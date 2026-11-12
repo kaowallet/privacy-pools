@@ -365,9 +365,11 @@ pub async fn run<P: Provider>(
             undone.status = NoteStatus::Pending;
             let leaf = note::asp_leaf(r.label)?;
             let in_set = set.leaves().contains(&leaf);
+            // Absence counts only from a complete set; the live HTTP set merely matches the
+            // root (the Sepolia CID is a placeholder), so there an absent label changes nothing.
             let want = match (in_set, rec.inserted.kind) {
                 (true, _) => NoteStatus::Active,
-                (false, InsertKind::Transact) => NoteStatus::Rejected,
+                (false, InsertKind::Transact) if set.is_complete() => NoteStatus::Rejected,
                 (false, _) => NoteStatus::Pending,
             };
             match want {
@@ -385,7 +387,7 @@ pub async fn run<P: Provider>(
         }
         problems(
             rep,
-            "spend undone (reorg): status from the live set — label in it → Active; absent → Pending (deposit) / Rejected (transact output)",
+            "spend undone (reorg): status from the live set — label in it → Active; absent → Pending (a root-matched set proves no absence; a complete one would make a transact output Rejected)",
             &bad,
             format!("{active} Active, {pend} Pending, {rej} Rejected"),
         );
