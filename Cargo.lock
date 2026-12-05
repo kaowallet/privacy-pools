@@ -3097,6 +3097,7 @@ dependencies = [
  "curve25519-dalek",
  "hex",
  "hkdf",
+ "k256",
  "light-poseidon",
  "num-bigint",
  "num-traits",

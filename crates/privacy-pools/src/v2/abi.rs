@@ -183,9 +183,19 @@ sol! {
         function ENTRYPOINT() external view returns (address);
 
         function MAX_BATCH() external pure returns (uint256);
+        function ANNOUNCER() external view returns (address);
 
         event Relayed(address indexed _asset, address indexed _recipient, uint256 _recipientAmount, address indexed _feeRecipient, uint256 _fee, uint256 _gasFunding);
         event RelayedBatch(address indexed _asset, address indexed _recipient, uint256 _recipientAmount, address indexed _feeRecipient, uint256 _fee, uint256 _gasFunding, uint256 _count);
+    }
+}
+
+sol! {
+    /// The ERC-5564 announcer.
+    interface IERC5564Announcer {
+        function announce(uint256 schemeId, address stealthAddress, bytes ephemeralPubKey, bytes metadata) external;
+
+        event Announcement(uint256 indexed schemeId, address indexed stealthAddress, address indexed caller, bytes ephemeralPubKey, bytes metadata);
     }
 }
 

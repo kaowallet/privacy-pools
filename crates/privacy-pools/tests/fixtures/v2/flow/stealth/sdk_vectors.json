@@ -1,0 +1,270 @@
+{
+ "source": "validation/differential-v2/flow-vectors/stealth_sdk.ts against @0xbow/privacy-pools-v2-sdk@1.0.2 (/stealth; mock HTTP, Date.now pinned)",
+ "now": 1794409376000,
+ "relay": "0x7430cc030d7eb8C83E76cD983996982C8C054204",
+ "signer": "0x4Ba5fF376865b370790A56276C63e7984DCFf1f7",
+ "schemeCanonical": 1,
+ "announcer": "0x55649e01b5df198d18d95b5cc5051630cfd45564",
+ "derivations": [
+  {
+   "name": "a",
+   "spendingPubKey": "0x0226d5bbe4035bc957dc0f3df09f9c8a822d2b8d93c8c712ec642f5d0eeb24bb16",
+   "viewingPubKey": "0x03c189c43973a086835a03675d8c27ef3657568245640f2d80c669d1739f7603a0",
+   "ephemeralPrivateKey": "0x399225b81f789b3c82b862104e26d58d8e93c0e6024f3859a24d951d644ca2fb",
+   "stealthAddress": "0x4eb9c0d4878ef2701b2a6008ed5fb618dc452fb3",
+   "announcement": {
+    "schemeId": 1,
+    "stealthAddress": "0x4eb9c0d4878ef2701b2a6008ed5fb618dc452fb3",
+    "ephemeralPubKey": "0x02d7f8832c8c3abdc80340ce6cb4cdd6e0c034c49d90ea6f2f9f1fdc8f9879dcfa",
+    "viewTag": 37
+   },
+   "fields": {
+    "schemeId": "0x1",
+    "stealthAddress": "0x4eb9c0d4878ef2701b2a6008ed5fb618dc452fb3",
+    "ephemeralPubKey": "0x02d7f8832c8c3abdc80340ce6cb4cdd6e0c034c49d90ea6f2f9f1fdc8f9879dcfa",
+    "metadata": "0x25"
+   },
+   "scanned": "0x4eb9c0d4878ef2701b2a6008ed5fb618dc452fb3"
+  },
+  {
+   "name": "b",
+   "spendingPubKey": "0x030decf627fc663a86cbc6465c3f0c46371c86c9d76135b560ad9fd89cbe326618",
+   "viewingPubKey": "0x02b2dc84b4c2e63e4280f1c03eb5e7ad5e4512246a8841925b0631ef91276782b1",
+   "ephemeralPrivateKey": "0x08d5a0755f4168dd43daa7e24ec649b74f0053c9283e4e791adc7ba13c30736e",
+   "stealthAddress": "0x23e7508a8a73c5a7aea7fb6f0d709f24b4a70727",
+   "announcement": {
+    "schemeId": 1,
+    "stealthAddress": "0x23e7508a8a73c5a7aea7fb6f0d709f24b4a70727",
+    "ephemeralPubKey": "0x023c736d7b5c5e87fb2117da210dffb9de4f79385e8dfbe6ffa0d573851fcff38c",
+    "viewTag": 156
+   },
+   "fields": {
+    "schemeId": "0x1",
+    "stealthAddress": "0x23e7508a8a73c5a7aea7fb6f0d709f24b4a70727",
+    "ephemeralPubKey": "0x023c736d7b5c5e87fb2117da210dffb9de4f79385e8dfbe6ffa0d573851fcff38c",
+    "metadata": "0x9c"
+   },
+   "scanned": "0x23e7508a8a73c5a7aea7fb6f0d709f24b4a70727"
+  },
+  {
+   "name": "same recipient, another ephemeral key",
+   "spendingPubKey": "0x0226d5bbe4035bc957dc0f3df09f9c8a822d2b8d93c8c712ec642f5d0eeb24bb16",
+   "viewingPubKey": "0x03c189c43973a086835a03675d8c27ef3657568245640f2d80c669d1739f7603a0",
+   "ephemeralPrivateKey": "0xc2e1b91ea8f555083fac7cecfe3fa4e0d49b3a05b10a312549ae482d601fc3a9",
+   "stealthAddress": "0xcc22c117938c4f6ebda8a72862fe35886aa09154",
+   "announcement": {
+    "schemeId": 1,
+    "stealthAddress": "0xcc22c117938c4f6ebda8a72862fe35886aa09154",
+    "ephemeralPubKey": "0x02582a197d3cf8342029d3f5f4f3c5de213534a00a57adda772d91d5c1a5ca0256",
+    "viewTag": 123
+   },
+   "fields": {
+    "schemeId": "0x1",
+    "stealthAddress": "0xcc22c117938c4f6ebda8a72862fe35886aa09154",
+    "ephemeralPubKey": "0x02582a197d3cf8342029d3f5f4f3c5de213534a00a57adda772d91d5c1a5ca0256",
+    "metadata": "0x7b"
+   },
+   "scanned": "0xcc22c117938c4f6ebda8a72862fe35886aa09154"
+  },
+  {
+   "name": "ephemeral 1",
+   "spendingPubKey": "0x03868b9b649659f22917642e4c5f3c696081eb06b983a939e494cdd54dd76fb17d",
+   "viewingPubKey": "0x0310fd585b24462216778b57feab7aec9fadcb3ddb963309a6d818bb3ae97607a2",
+   "ephemeralPrivateKey": "0x0000000000000000000000000000000000000000000000000000000000000001",
+   "stealthAddress": "0x90eced6595f5e9821c018489781aac3f5bada7ae",
+   "announcement": {
+    "schemeId": 1,
+    "stealthAddress": "0x90eced6595f5e9821c018489781aac3f5bada7ae",
+    "ephemeralPubKey": "0x0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+    "viewTag": 40
+   },
+   "fields": {
+    "schemeId": "0x1",
+    "stealthAddress": "0x90eced6595f5e9821c018489781aac3f5bada7ae",
+    "ephemeralPubKey": "0x0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+    "metadata": "0x28"
+   },
+   "scanned": "0x90eced6595f5e9821c018489781aac3f5bada7ae"
+  },
+  {
+   "name": "ephemeral n - 1",
+   "spendingPubKey": "0x03868b9b649659f22917642e4c5f3c696081eb06b983a939e494cdd54dd76fb17d",
+   "viewingPubKey": "0x0310fd585b24462216778b57feab7aec9fadcb3ddb963309a6d818bb3ae97607a2",
+   "ephemeralPrivateKey": "0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364140",
+   "stealthAddress": "0xafd02241882b7ae96c634a26ecc8017da34fc50d",
+   "announcement": {
+    "schemeId": 1,
+    "stealthAddress": "0xafd02241882b7ae96c634a26ecc8017da34fc50d",
+    "ephemeralPubKey": "0x0379be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+    "viewTag": 141
+   },
+   "fields": {
+    "schemeId": "0x1",
+    "stealthAddress": "0xafd02241882b7ae96c634a26ecc8017da34fc50d",
+    "ephemeralPubKey": "0x0379be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+    "metadata": "0x8d"
+   },
+   "scanned": "0xafd02241882b7ae96c634a26ecc8017da34fc50d"
+  },
+  {
+   "name": "spending = viewing key",
+   "spendingPubKey": "0x025cbdf0646e5db4eaa398f365f2ea7a0e3d419b7e0330e39ce92bddedcac4f9bc",
+   "viewingPubKey": "0x025cbdf0646e5db4eaa398f365f2ea7a0e3d419b7e0330e39ce92bddedcac4f9bc",
+   "ephemeralPrivateKey": "0x86b223238c146c53898d57ef92f491094c236b1a40dd75adee8f552cecb17ed0",
+   "stealthAddress": "0xc6b1f018e47ca1c4ea78b54b335d6608423aa183",
+   "announcement": {
+    "schemeId": 1,
+    "stealthAddress": "0xc6b1f018e47ca1c4ea78b54b335d6608423aa183",
+    "ephemeralPubKey": "0x03bfe47c8306a4e2f105ded10731aff47f03f31a1850b77e912ead28e4edc822e2",
+    "viewTag": 68
+   },
+   "fields": {
+    "schemeId": "0x1",
+    "stealthAddress": "0xc6b1f018e47ca1c4ea78b54b335d6608423aa183",
+    "ephemeralPubKey": "0x03bfe47c8306a4e2f105ded10731aff47f03f31a1850b77e912ead28e4edc822e2",
+    "metadata": "0x44"
+   },
+   "scanned": "0xc6b1f018e47ca1c4ea78b54b335d6608423aa183"
+  },
+  {
+   "name": "keys 1 and n - 1",
+   "spendingPubKey": "0x0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+   "viewingPubKey": "0x0379be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+   "ephemeralPrivateKey": "0x562595457afabba2ba3fbd42fb340e9e754f52f52ae876ef407cd8ca5c61c85c",
+   "stealthAddress": "0xc33cbdea6ea8f3290d63bd8284789d1acaee1371",
+   "announcement": {
+    "schemeId": 1,
+    "stealthAddress": "0xc33cbdea6ea8f3290d63bd8284789d1acaee1371",
+    "ephemeralPubKey": "0x0386e3ae01d06a63746a7d39540fc18d61f4e987e359bba55147b367bcbb1b14a8",
+    "viewTag": 165
+   },
+   "fields": {
+    "schemeId": "0x1",
+    "stealthAddress": "0xc33cbdea6ea8f3290d63bd8284789d1acaee1371",
+    "ephemeralPubKey": "0x0386e3ae01d06a63746a7d39540fc18d61f4e987e359bba55147b367bcbb1b14a8",
+    "metadata": "0xa5"
+   },
+   "scanned": "0xc33cbdea6ea8f3290d63bd8284789d1acaee1371"
+  }
+ ],
+ "badKeys": [
+  {
+   "name": "uncompressed spending key",
+   "spendingPubKey": "0x042f8bde4d1a07209355b4a7250a5c5128e88b84bddc619ab7cba8d569b240efe4d8ac222636e5e3d6d4dba9dda6c9c426f788271bab0d6840dca87d3aa6ac62d6",
+   "viewingPubKey": "0x03fff97bd5755eeea420453a14355235d382f6472f8568a18b2f057a1460297556",
+   "sdk": "reject",
+   "sdkError": {
+    "error": "StealthAddressDeriveError",
+    "message": "CompressedPubKey must be 33 bytes, got 65"
+   }
+  },
+  {
+   "name": "x not on the curve",
+   "spendingPubKey": "0x020000000000000000000000000000000000000000000000000000000000000005",
+   "viewingPubKey": "0x03fff97bd5755eeea420453a14355235d382f6472f8568a18b2f057a1460297556",
+   "sdk": "reject",
+   "sdkError": {
+    "error": "StealthAddressDeriveError",
+    "message": "resolveRecipient (canonical): spending pub key is not a valid secp256k1 point: bad point: is not on curve, sqrt error: Cannot find square root"
+   }
+  },
+  {
+   "name": "viewing key 32 bytes",
+   "spendingPubKey": "0x022f8bde4d1a07209355b4a7250a5c5128e88b84bddc619ab7cba8d569b240efe4",
+   "viewingPubKey": "0x1111111111111111111111111111111111111111111111111111111111111111",
+   "sdk": "reject",
+   "sdkError": {
+    "error": "StealthAddressDeriveError",
+    "message": "CompressedPubKey must be 33 bytes, got 32"
+   }
+  },
+  {
+   "name": "viewing key prefix 04",
+   "spendingPubKey": "0x022f8bde4d1a07209355b4a7250a5c5128e88b84bddc619ab7cba8d569b240efe4",
+   "viewingPubKey": "0x04fff97bd5755eeea420453a14355235d382f6472f8568a18b2f057a1460297556",
+   "sdk": "reject",
+   "sdkError": {
+    "error": "StealthAddressDeriveError",
+    "message": "CompressedPubKey must begin with 0x02 or 0x03, got 0x04"
+   }
+  },
+  {
+   "name": "empty",
+   "spendingPubKey": "0x",
+   "viewingPubKey": "0x",
+   "sdk": "reject",
+   "sdkError": {
+    "error": "StealthAddressDeriveError",
+    "message": "CompressedPubKey must be 33 bytes, got 0"
+   }
+  }
+ ],
+ "body": {
+  "derivation": 0,
+  "response": {
+   "feeAmount": "7",
+   "gasPrice": "1000000000",
+   "txCost": "1050000",
+   "processor": "0x7430cc030d7eb8C83E76cD983996982C8C054204",
+   "amountSent": "67",
+   "amountReceived": "60",
+   "feeCommitment": {
+    "feeAmount": "7",
+    "asset": "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE",
+    "recipient": "0x4eb9c0d4878ef2701b2a6008ed5fb618dc452fb3",
+    "amountSent": "67",
+    "amountReceived": "60",
+    "data": "0x0000000000000000000000004eb9c0d4878ef2701b2a6008ed5fb618dc452fb30000000000000000000000004ba5ff376865b370790a56276c63e7984dcff1f700000000000000000000000000000000000000000000000000000000000000070000000000000000000000000000000000000000000000000000000000000000",
+    "expiration": 1794409436000,
+    "signedRelayerCommitment": "0x1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+   }
+  },
+  "proof": {
+   "pi_a": [
+    "21888242871839275222246405745257275088696311157297823662689037894645226208582",
+    "1",
+    "1"
+   ],
+   "pi_b": [
+    [
+     "0",
+     "21888242871839275222246405745257275088696311157297823662689037894645226208581"
+    ],
+    [
+     "16",
+     "18446744073709551616"
+    ],
+    [
+     "1",
+     "0"
+    ]
+   ],
+   "pi_c": [
+    "4660",
+    "27898229935051914142968983831921934135401027036219428335",
+    "1"
+   ],
+   "protocol": "groth16",
+   "curve": "bn128"
+  },
+  "publicSignals": [
+   "0",
+   "21888242871839275222246405745257275088548364400416034343698204186575808495615",
+   "21888242871839275222246405745257275088548364400416034343698204186575808495616",
+   "255",
+   "256",
+   "67",
+   "1364068194842176056990105843868530818345537040110",
+   "2214707734369019826739088004981441210103868056253174606760968372768075724474"
+  ],
+  "noteData": [
+   {
+    "hint": "0xabababababababababababababababababababababababababababababababab",
+    "data": "0xcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+   }
+  ],
+  "url": "https://relayer.example/v1/relay/evm/11155111/relay-and-announce",
+  "json": "{\"proof\":{\"pi_a\":[\"0x30644e72e131a029b85045b68181585d97816a916871ca8d3c208c16d87cfd46\",\"0x1\",\"0x1\"],\"pi_b\":[[\"0x0\",\"0x30644e72e131a029b85045b68181585d97816a916871ca8d3c208c16d87cfd45\"],[\"0x10\",\"0x10000000000000000\"],[\"0x1\",\"0x0\"]],\"pi_c\":[\"0x1234\",\"0x123456789abcdef0123456789abcdef0123456789abcdef\",\"0x1\"],\"protocol\":\"groth16\",\"curve\":\"bn128\",\"publicSignals\":[\"0x0\",\"0x30644e72e131a029b85045b68181585d2833e84879b9709143e1f593efffffff\",\"0x30644e72e131a029b85045b68181585d2833e84879b9709143e1f593f0000000\",\"0xff\",\"0x100\",\"0x43\",\"0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"0x4e57aeb80c25c8dbc17582ef1887b9898c4b9fcb9cc6895beddb0ef88f0b6ba\"]},\"noteData\":[{\"hint\":\"0xabababababababababababababababababababababababababababababababab\",\"data\":\"0xcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\"}],\"signedFeeCommitment\":{\"data\":\"0x0000000000000000000000004eb9c0d4878ef2701b2a6008ed5fb618dc452fb30000000000000000000000004ba5ff376865b370790a56276c63e7984dcff1f700000000000000000000000000000000000000000000000000000000000000070000000000000000000000000000000000000000000000000000000000000000\",\"asset\":\"0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE\",\"expiration\":1794409436000,\"feeAmount\":\"7\",\"signedRelayerCommitment\":\"0x1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111\",\"recipient\":\"0x4eb9c0d4878ef2701b2a6008ed5fb618dc452fb3\",\"amountSent\":\"67\",\"amountReceived\":\"60\",\"extraGas\":false},\"inputNullifierNumber\":1,\"outputCommitmentNumber\":1,\"announcement\":{\"schemeId\":\"0x1\",\"stealthAddress\":\"0x4eb9c0d4878ef2701b2a6008ed5fb618dc452fb3\",\"ephemeralPubKey\":\"0x02d7f8832c8c3abdc80340ce6cb4cdd6e0c034c49d90ea6f2f9f1fdc8f9879dcfa\",\"metadata\":\"0x25\"}}",
+  "txHash": "0x0000000000000000000000000000000000000000000000000000000000000abc"
+ }
+}

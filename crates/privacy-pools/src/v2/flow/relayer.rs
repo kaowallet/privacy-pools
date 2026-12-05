@@ -91,7 +91,8 @@
 //!
 //! Batch withdrawals (`relayBatch`) are in [`batch`](super::batch), on top of
 //! this module, and register-and-withdrawal (`registerAndRelay`) in
-//! [`registration`](super::registration). Relay-and-announce is not covered.
+//! [`registration`](super::registration), and stealth withdrawals
+//! (`relayAndAnnounce`) in [`stealth`](super::stealth).
 
 use std::fmt;
 
@@ -514,6 +515,12 @@ impl RelayerInfo {
     /// [`register_and_withdrawal_body`](super::registration::register_and_withdrawal_body)).
     pub fn register_and_withdrawal_relay_url(&self) -> String {
         self.route("relay", "register-and-withdrawal")
+    }
+
+    /// `POST {url}/v1/relay/evm/{chainId}/relay-and-announce` (body:
+    /// [`relay_and_announce_body`](super::stealth::relay_and_announce_body)).
+    pub fn relay_and_announce_relay_url(&self) -> String {
+        self.route("relay", "relay-and-announce")
     }
 
     /// `POST {url}/v1/quote/evm/{chainId}/batch` (body:

@@ -66,6 +66,7 @@ recorder of live Sepolia reads. They write the fixtures the
 | `payment_sdk.ts` | `PaymentRequestService` (generate, fulfilment and scan-retirement bookkeeping, stored form) and `NoteDiscoveryService.scanPaymentRequests` over genuine and hostile `Note` logs | `payment/sdk_vectors.json` |
 | `batch_sdk.ts` | Batch withdrawal: `computeBatchItemFee`, `selectNotesForFullWithdraw`, the `BatchWithdrawOrchestrator` quote guard and per-item binding (relayed and self-submitted), the quote request, the relay body and the `relayBatch` calldata | `batch/sdk_vectors.json` |
 | `registration_sdk.ts` | Register-and-withdraw: `buildSetAuthPolicyTypedData` and its hash, the registration deadline rule, and the `relayRegisterAndWithdrawal` body | `registration/sdk_vectors.json` |
+| `stealth_sdk.ts` | Stealth withdrawal: `resolveRecipient` and `deriveStealthAddress` (scheme 1) from the SDK's `/stealth` entry, each confirmed by its own receiver (`scanAnnouncement`, `deriveStealthPrivateKey`), and the `relayWithAnnounce` body | `stealth/sdk_vectors.json` |
 | `export_sdk.ts` | `PoolSessionExport`: an account export, the same export sealed with a recorded salt and nonce, and the verdicts on damaged envelopes, foreign exports and tampered received notes | `export/sdk_vectors.json` |
 | `relayer_wire.ts` | relayer details, quote guards, quote and relay request bodies | `relayer/sdk_relayer_wire.json` |
 | `notes_status_vectors.ts` | `syncNotesStatus` over a real `NoteManager`, the status transition matrix | `notes/status_vectors.json` |

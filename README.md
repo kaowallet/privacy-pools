@@ -418,7 +418,15 @@ once the account's leaf is appended (the proof is made against that predicted
 root), and the relay body. It needs a Keystore with `setAuthPolicyWithSig`,
 which Sepolia v9's does not have.
 
-Not covered yet: stealth withdrawals (`relayAndAnnounce`).
+`v2::flow::stealth` withdraws to an ERC-5564 stealth address
+(`relayAndAnnounce`): the address derived from the recipient's meta-address
+(scheme 1, secp256k1 with a view tag), the announcement the relay publishes
+in the same transaction, the relay body and the receipt check. Sender side
+only: scanning for incoming stealth payments and deriving their private keys
+need the recipient wallet's secp256k1 keys, which this crate never holds. The
+SDK's FluidKey scheme is not implemented.
+
+Not covered: swaps, reshield, yield and points.
 
 ## Validation
 

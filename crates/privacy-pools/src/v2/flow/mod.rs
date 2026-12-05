@@ -49,6 +49,9 @@
 //! - [`registration`] — registering and withdrawing in one relayed
 //!   transaction (`registerAndRelay`), for an account with no gas: the
 //!   authorization to sign, the predicted keystore tree, the relay body.
+//! - [`stealth`] — withdrawing to an ERC-5564 stealth address
+//!   (`relayAndAnnounce`): deriving the address from the recipient's
+//!   meta-address, the announcement, the relay body, the receipt check.
 //! - [`export`] — the SDK's account export (notes, sync cursor, payment
 //!   requests), cleartext or passphrase-sealed, and importing a note received
 //!   out of band.
@@ -56,7 +59,9 @@
 //!   and revert decoding.
 //! - [`journal`] — pending operations and reconciliation after a rescan.
 //!
-//! Not covered yet: `relayAndAnnounce` (stealth withdrawals).
+//! Not covered: receiving at a stealth address (scanning announcements and
+//! deriving the stealth private key need the wallet's secp256k1 keys), the
+//! FluidKey stealth scheme, swaps, reshield, yield and points.
 
 mod types;
 
@@ -72,6 +77,7 @@ pub mod payment;
 pub mod ragequit;
 pub mod registration;
 pub mod relayer;
+pub mod stealth;
 pub mod transact;
 
 pub use types::{

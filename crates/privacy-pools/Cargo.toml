@@ -44,10 +44,16 @@ wallet = ["onchain", "account"]
 # Privacy Pools v2 keys (`v2::Keys`) from one EIP-712 wallet signature,
 # byte-compatible with @0xbow/privacy-pools-v2-sdk `deriveKeysFromSignature`
 # (HKDF-SHA256 tree + X25519 viewing key), and note encryption / discovery
-# (X25519 + XChaCha20-Poly1305 + RLP), and sealed account exports (scrypt).
-# Pulls hkdf, curve25519-dalek, scrypt and
-# chacha20poly1305.
-keys-v2 = ["dep:hkdf", "dep:curve25519-dalek", "dep:chacha20poly1305", "dep:scrypt"]
+# (X25519 + XChaCha20-Poly1305 + RLP), sealed account exports (scrypt) and
+# ERC-5564 stealth addresses (secp256k1). Pulls hkdf, curve25519-dalek,
+# scrypt, chacha20poly1305 and k256.
+keys-v2 = [
+    "dep:hkdf",
+    "dep:curve25519-dalek",
+    "dep:chacha20poly1305",
+    "dep:scrypt",
+    "dep:k256",
+]
 # The v2 wallet flows (`v2::flow`): registration, deposit, withdraw /
 # transfer, ragequit, note status, relayer and ASP types.
 wallet-v2 = ["onchain", "keys-v2"]
@@ -114,6 +120,11 @@ chacha20poly1305 = { version = "0.10", optional = true, default-features = false
 # v2 sealed account exports (`keys-v2`): scrypt, as the SDK's @noble/hashes.
 # Key derivation only (no password-hash string format).
 scrypt = { version = "0.11", optional = true, default-features = false }
+# v2 stealth withdrawals (`keys-v2`): secp256k1 point arithmetic for ERC-5564
+# scheme 1, as the SDK's @noble/curves. Already in the tree (bip32, alloy).
+k256 = { version = "0.13", optional = true, default-features = false, features = [
+    "arithmetic",
+] }
 
 # Blocking HTTP for the `download` feature. rustls only (no gzip, no native-tls).
 ureq = { version = "3.5", optional = true, default-features = false, features = [
