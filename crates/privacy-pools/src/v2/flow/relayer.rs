@@ -89,8 +89,8 @@
 //!   the SDK throws `RelayerRejected(message)`), and relayer text shown to the
 //!   user is stripped of control and Unicode format characters and capped.
 //!
-//! Batch (`relayBatch`), register-and-withdrawal and relay-and-announce are not
-//! covered here.
+//! Batch withdrawals (`relayBatch`) are in [`batch`](super::batch), on top of
+//! this module. Register-and-withdrawal and relay-and-announce are not covered.
 
 use std::fmt;
 
@@ -508,6 +508,18 @@ impl RelayerInfo {
     pub fn transfer_relay_url(&self) -> String {
         self.route("relay", "transfer")
     }
+
+    /// `POST {url}/v1/quote/evm/{chainId}/batch` (body:
+    /// [`batch_quote_request`](super::batch::batch_quote_request)).
+    pub fn batch_quote_url(&self) -> String {
+        self.route("quote", "batch")
+    }
+
+    /// `POST {url}/v1/relay/evm/{chainId}/batch` (body:
+    /// [`batch_body`](super::batch::batch_body)).
+    pub fn batch_relay_url(&self) -> String {
+        self.route("relay", "batch")
+    }
 }
 
 /// The relayer base URL: the service-URL rule shared with the ASP
@@ -879,17 +891,17 @@ impl TransferQuoteRequest {
     }
 }
 
-fn reject(m: impl Into<String>) -> FlowError {
+pub(super) fn reject(m: impl Into<String>) -> FlowError {
     FlowError::QuoteRejected(m.into())
 }
 
-fn amount(x: &WireUint, what: &str) -> FlowResult<u128> {
+pub(super) fn amount(x: &WireUint, what: &str) -> FlowResult<u128> {
     x.to_u128()
         .ok_or_else(|| reject(format!("{what} {} does not fit 128 bits", x.as_str())))
 }
 
 /// `expiration > now_ms + margin_ms` (the SDK: `expiration > now`).
-fn check_live(expiration: u64, now_ms: u64, margin_ms: u64) -> FlowResult<()> {
+pub(super) fn check_live(expiration: u64, now_ms: u64, margin_ms: u64) -> FlowResult<()> {
     let deadline = now_ms.saturating_add(margin_ms);
     if expiration <= deadline {
         return Err(reject(format!(
@@ -1225,7 +1237,7 @@ pub struct TransferBody {
     pub output_commitment_number: u8,
 }
 
-fn to_json<T: Serialize>(x: &T) -> String {
+pub(super) fn to_json<T: Serialize>(x: &T) -> String {
     // Plain structs of strings, numbers and bools: serialisation cannot fail.
     serde_json::to_string(x).expect("serialising a relayer body cannot fail")
 }
@@ -1258,21 +1270,22 @@ impl TransferBody {
 
 /// What the relayer binds and checks at relay time, from its own configuration
 /// and the fee commitment (never from the caller's `TransactParams`).
-struct RelayBinding<'a> {
+pub(super) struct RelayBinding<'a> {
     /// The processor the relayer submits with: its relay contract for
     /// `/withdrawal`, its signer for `/transfer` (`evm.relay.service.ts:105`,
     /// `:226`).
-    processor: AlloyAddress,
+    pub(super) processor: AlloyAddress,
     /// The other one of the relayer's two processors (for the error message
     /// when a proof binds the wrong one).
-    other_processor: AlloyAddress,
+    pub(super) other_processor: AlloyAddress,
     /// `"relay"` or `"signer"`.
-    role: &'static str,
-    other_role: &'static str,
-    /// The fee commitment's `data`.
-    data: &'a WireBytes,
-    amount_out: u128,
-    token: Address,
+    pub(super) role: &'static str,
+    pub(super) other_role: &'static str,
+    /// The `TransactParams.data` bound: the fee commitment's `data`, or one
+    /// routing of a batch commitment.
+    pub(super) data: &'a [u8],
+    pub(super) amount_out: u128,
+    pub(super) token: Address,
 }
 
 /// The name of public signal `i` of a `transact_{n}x{m}` proof.
@@ -1309,7 +1322,7 @@ fn signal_name(i: usize, n: usize, m: usize) -> String {
 /// 3. The plan's: every public signal equals `proved.public_signals()` —
 ///    nullifiers, output commitments, the three roots, `amountOut`,
 ///    `tokenIdOut` and `context`, in circuit order.
-fn check_relay_binding(
+pub(super) fn check_relay_binding(
     proof: &Groth16Proof,
     proved: &TransactInputs,
     note_data: &[NoteData],
@@ -1363,7 +1376,7 @@ fn check_relay_binding(
     let bound_to = |processor: AlloyAddress| {
         let params = TransactParams {
             processor: from_alloy_address(processor),
-            data: b.data.bytes().to_vec(),
+            data: b.data.to_vec(),
         };
         signals[base + 5] == transact_context(&params, note_data)
     };
@@ -1451,7 +1464,7 @@ pub fn withdrawal_body(
             other_processor: info.signer,
             role: "relay",
             other_role: "signer",
-            data: &fee_commitment.data,
+            data: fee_commitment.data.bytes(),
             amount_out,
             token: fee_commitment.asset.address(),
         },
@@ -1494,7 +1507,7 @@ pub fn transfer_body(
             other_processor: info.relay,
             role: "signer",
             other_role: "relay",
-            data: &fee_commitment.data,
+            data: fee_commitment.data.bytes(),
             amount_out: fee,
             token: fee_commitment.asset.address(),
         },
@@ -1831,7 +1844,8 @@ pub struct RelayEvent {
 }
 
 /// Decode `log` as a `Relayed` event emitted by `relay`; `None` for any other
-/// log (other emitters, other events — including `RelayedBatch`).
+/// log (other emitters, other events — including `RelayedBatch`, which
+/// [`batch::decode_relay_batch_log`](super::batch::decode_relay_batch_log) reads).
 pub fn decode_relay_log(log: &Log, relay: AlloyAddress) -> FlowResult<Option<RelayEvent>> {
     if log.address() != relay
         || log.topics().first() != Some(&IPrivacyPoolRelay::Relayed::SIGNATURE_HASH)

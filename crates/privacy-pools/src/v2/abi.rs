@@ -182,7 +182,10 @@ sol! {
         function POOL() external view returns (address);
         function ENTRYPOINT() external view returns (address);
 
+        function MAX_BATCH() external pure returns (uint256);
+
         event Relayed(address indexed _asset, address indexed _recipient, uint256 _recipientAmount, address indexed _feeRecipient, uint256 _fee, uint256 _gasFunding);
+        event RelayedBatch(address indexed _asset, address indexed _recipient, uint256 _recipientAmount, address indexed _feeRecipient, uint256 _fee, uint256 _gasFunding, uint256 _count);
     }
 }
 
@@ -330,6 +333,33 @@ pub fn relay_calldata(
         _proof: transact_proof(proof, inputs, outputs)?,
         _transactParams: params.into(),
         _noteData: note_data_list(note_data),
+    }
+    .abi_encode()
+    .into())
+}
+
+/// One transact of a [`relay_batch_calldata`] call.
+#[derive(Clone, Copy)]
+pub struct RelayBatchItem<'a> {
+    pub proof: &'a Groth16Proof,
+    pub inputs: u8,
+    pub outputs: u8,
+    pub params: &'a context::TransactParams,
+    pub note_data: &'a [context::NoteData],
+}
+
+/// `PrivacyPoolRelay.relayBatch(proofs, params, noteData)`: the array form of
+/// [`relay_calldata`], one entry per item in order. Encoding only: the
+/// batch rules (1..=`MAX_BATCH` items, one asset, one recipient) are checked
+/// by `flow::batch`.
+pub fn relay_batch_calldata(items: &[RelayBatchItem<'_>]) -> Result<Bytes> {
+    Ok(IPrivacyPoolRelay::relayBatchCall {
+        _proofs: items
+            .iter()
+            .map(|i| transact_proof(i.proof, i.inputs, i.outputs))
+            .collect::<Result<_>>()?,
+        _transactParams: items.iter().map(|i| i.params.into()).collect(),
+        _noteData: items.iter().map(|i| note_data_list(i.note_data)).collect(),
     }
     .abi_encode()
     .into())

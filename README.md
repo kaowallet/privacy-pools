@@ -404,8 +404,15 @@ the associated data the published SDK 1.0.2 actually uses
 (`ppv2-at-rest-envelope|vundefined`, a bundling slip: its source says `|v1`);
 both forms open.
 
-Not covered yet: batch withdrawals (`relayBatch`), relayed registration with a
-spend (`registerAndRelay`), and stealth withdrawals (`relayAndAnnounce`).
+`v2::flow::batch` withdraws a token's whole balance in one
+`PrivacyPoolRelay.relayBatch` (up to 10 transacts of 5 notes, paid out as one
+transfer): the SDK's note partition and per-item fee split, the batch quote
+guard, the relay body, the self-submitted transaction (no relayer, no fee)
+and the `RelayedBatch` receipt check. The fee terms are the relayer's own
+word, so the user's fee ceiling is mandatory here.
+
+Not covered yet: relayed registration with a spend (`registerAndRelay`) and
+stealth withdrawals (`relayAndAnnounce`).
 
 ## Validation
 

@@ -81,6 +81,10 @@ pub enum FlowError {
     /// A sealed export did not open: the passphrase is wrong, or the file was
     /// changed.
     SealedOpenFailed,
+    /// A full-balance batch withdrawal needs more transacts than one
+    /// `relayBatch` takes: merge notes of a label first, or withdraw in
+    /// several batches.
+    BatchTooLarge { groups: usize, max: usize },
     /// An input the flow was given is invalid (the message says which).
     Invalid(String),
     /// A crate error (field, proving, chain, ...).
@@ -153,6 +157,11 @@ impl fmt::Display for FlowError {
                 f,
                 "the sealed export did not open: wrong passphrase, or the file was changed"
             ),
+            FlowError::BatchTooLarge { groups, max } => write!(
+                f,
+                "the withdrawal needs {groups} transacts, one batch takes {max}: merge notes \
+                 first, or withdraw in several batches"
+            ),
             FlowError::Invalid(m) => write!(f, "invalid: {m}"),
             FlowError::Crate(e) => write!(f, "{e}"),
         }
@@ -214,6 +223,11 @@ impl fmt::Debug for FlowError {
                 .field("field", field)
                 .finish(),
             FlowError::SealedOpenFailed => f.write_str("SealedOpenFailed"),
+            FlowError::BatchTooLarge { groups, max } => f
+                .debug_struct("BatchTooLarge")
+                .field("groups", groups)
+                .field("max", max)
+                .finish(),
             FlowError::Invalid(m) => f.debug_tuple("Invalid").field(m).finish(),
             FlowError::Crate(e) => f.debug_tuple("Crate").field(e).finish(),
         }
