@@ -46,6 +46,9 @@
 //! - [`batch`] — withdrawing a token's whole balance in one `relayBatch`:
 //!   the SDK's note partition and fee split, the batch quote, the relay body,
 //!   the self-submitted transaction and the `RelayedBatch` receipt check.
+//! - [`registration`] — registering and withdrawing in one relayed
+//!   transaction (`registerAndRelay`), for an account with no gas: the
+//!   authorization to sign, the predicted keystore tree, the relay body.
 //! - [`export`] — the SDK's account export (notes, sync cursor, payment
 //!   requests), cleartext or passphrase-sealed, and importing a note received
 //!   out of band.
@@ -53,7 +56,7 @@
 //!   and revert decoding.
 //! - [`journal`] — pending operations and reconciliation after a rescan.
 //!
-//! Not covered yet: `registerAndRelay`, `relayAndAnnounce`.
+//! Not covered yet: `relayAndAnnounce` (stealth withdrawals).
 
 mod types;
 
@@ -67,6 +70,7 @@ pub mod journal;
 pub mod notes;
 pub mod payment;
 pub mod ragequit;
+pub mod registration;
 pub mod relayer;
 pub mod transact;
 

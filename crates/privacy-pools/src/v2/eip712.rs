@@ -138,6 +138,43 @@ impl SetAuthPolicy {
     }
 }
 
+/// The [`SetAuthPolicy`] payload as `eth_signTypedData_v4` JSON, for the
+/// account's wallet to sign: the SDK's `buildSetAuthPolicyTypedData` (domain
+/// `PrivacyPoolsKeystore` / `1` / chain / keystore, numbers as decimal
+/// strings) plus the `EIP712Domain` type the JSON-RPC form needs. Its hash is
+/// [`SetAuthPolicy::digest`].
+pub fn set_auth_policy_typed_data(policy: &SetAuthPolicy) -> Value {
+    json!({
+        "types": {
+            "EIP712Domain": [
+                { "name": "name", "type": "string" },
+                { "name": "version", "type": "string" },
+                { "name": "chainId", "type": "uint256" },
+                { "name": "verifyingContract", "type": "address" },
+            ],
+            "SetAuthPolicy": [
+                { "name": "account", "type": "address" },
+                { "name": "authDigest", "type": "uint256" },
+                { "name": "nullifyingKeyHash", "type": "uint256" },
+                { "name": "deadline", "type": "uint256" },
+            ],
+        },
+        "primaryType": "SetAuthPolicy",
+        "domain": {
+            "name": KEYSTORE_DOMAIN_NAME,
+            "version": "1",
+            "chainId": policy.chain_id,
+            "verifyingContract": policy.keystore.to_checksum(),
+        },
+        "message": {
+            "account": policy.account.to_checksum(),
+            "authDigest": policy.auth_digest.to_decimal(),
+            "nullifyingKeyHash": policy.nullifying_key_hash.to_decimal(),
+            "deadline": policy.deadline.to_string(),
+        },
+    })
+}
+
 /// `keccak256(0x19 ‖ 0x01 ‖ domainSeparator ‖ structHash)`.
 fn typed_data_digest(domain_separator: [u8; 32], struct_hash: [u8; 32]) -> [u8; 32] {
     keccak256(&[&[0x19, 0x01][..], &domain_separator, &struct_hash].concat())

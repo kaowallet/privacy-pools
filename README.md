@@ -411,8 +411,14 @@ guard, the relay body, the self-submitted transaction (no relayer, no fee)
 and the `RelayedBatch` receipt check. The fee terms are the relayer's own
 word, so the user's fee ceiling is mandatory here.
 
-Not covered yet: relayed registration with a spend (`registerAndRelay`) and
-stealth withdrawals (`relayAndAnnounce`).
+`v2::flow::registration` registers and withdraws in one relayed transaction
+(`registerAndRelay`), for an account that holds notes but has no gas to
+register: the EIP-712 authorization to sign, the keystore tree as it will be
+once the account's leaf is appended (the proof is made against that predicted
+root), and the relay body. It needs a Keystore with `setAuthPolicyWithSig`,
+which Sepolia v9's does not have.
+
+Not covered yet: stealth withdrawals (`relayAndAnnounce`).
 
 ## Validation
 

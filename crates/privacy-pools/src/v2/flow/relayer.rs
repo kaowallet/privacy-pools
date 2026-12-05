@@ -90,7 +90,8 @@
 //!   user is stripped of control and Unicode format characters and capped.
 //!
 //! Batch withdrawals (`relayBatch`) are in [`batch`](super::batch), on top of
-//! this module. Register-and-withdrawal and relay-and-announce are not covered.
+//! this module, and register-and-withdrawal (`registerAndRelay`) in
+//! [`registration`](super::registration). Relay-and-announce is not covered.
 
 use std::fmt;
 
@@ -507,6 +508,12 @@ impl RelayerInfo {
     /// `POST {url}/v1/relay/evm/{chainId}/transfer` (body: [`transfer_body`]).
     pub fn transfer_relay_url(&self) -> String {
         self.route("relay", "transfer")
+    }
+
+    /// `POST {url}/v1/relay/evm/{chainId}/register-and-withdrawal` (body:
+    /// [`register_and_withdrawal_body`](super::registration::register_and_withdrawal_body)).
+    pub fn register_and_withdrawal_relay_url(&self) -> String {
+        self.route("relay", "register-and-withdrawal")
     }
 
     /// `POST {url}/v1/quote/evm/{chainId}/batch` (body:

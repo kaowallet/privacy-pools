@@ -75,8 +75,8 @@ pub use discovery::{
 #[cfg(feature = "download")]
 pub use download::{DownloadProgress, STALL_TIMEOUT};
 pub use eip712::{
-    address_hash, secret_derivation_digest, secret_derivation_typed_data, SetAuthPolicy,
-    APP_IDENTIFIER, SECRET_DERIVATION_PURPOSE,
+    address_hash, secret_derivation_digest, secret_derivation_typed_data,
+    set_auth_policy_typed_data, SetAuthPolicy, APP_IDENTIFIER, SECRET_DERIVATION_PURPOSE,
 };
 pub use events::{
     ChainEvent, ChainLogs, Event, InsertKind, Insertion, LogMeta, LogPosition, StateActivity,
