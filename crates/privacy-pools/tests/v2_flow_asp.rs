@@ -1005,7 +1005,10 @@ fn a_root_match_does_not_prove_the_list_is_whole() {
     let root = node(0..8);
 
     let honest = AssociationSet::verify(leaves.clone(), root).unwrap();
-    assert!(!honest.is_complete(), "a root match alone is not completeness");
+    assert!(
+        !honest.is_complete(),
+        "a root match alone is not completeness"
+    );
     for l in &labels {
         assert_eq!(honest.label_approval(*l).unwrap(), Some(true));
     }

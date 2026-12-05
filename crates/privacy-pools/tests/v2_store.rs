@@ -414,7 +414,10 @@ fn concurrent_installs_of_one_artifact_do_not_mix() {
         .filter(|n| n.ends_with(".part"))
         .collect();
     assert_eq!(parts.len(), 2, "{parts:?}");
-    assert!(parts.iter().all(|n| n.starts_with(&source.file)), "{parts:?}");
+    assert!(
+        parts.iter().all(|n| n.starts_with(&source.file)),
+        "{parts:?}"
+    );
 
     // A finishes: what it reports installed is exactly what it verified.
     a_resume.send(()).unwrap();
@@ -440,8 +443,7 @@ fn install_never_writes_through_a_planted_link() {
     fs::create_dir_all(store.dir()).unwrap();
     let victim = store.dir().join("victim.db");
     fs::write(&victim, b"wallet data").unwrap();
-    std::os::unix::fs::symlink(&victim, store.dir().join(format!("{}.part", source.file)))
-        .unwrap();
+    std::os::unix::fs::symlink(&victim, store.dir().join(format!("{}.part", source.file))).unwrap();
 
     store.install(&source, &good).unwrap();
     assert_eq!(fs::read(&victim).unwrap(), b"wallet data");

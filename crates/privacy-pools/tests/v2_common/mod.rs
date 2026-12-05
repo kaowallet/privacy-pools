@@ -97,24 +97,24 @@ pub const fn pos(i: u64) -> u64 {
 /// there, so the logs are complete the way `ChainLogs::state_activity`
 /// requires (a real source that drops them is refused).
 pub fn restore_deposit_notes(logs: &mut ChainLogs) {
-    let missing: Vec<ChainEvent> = logs
-        .events()
-        .iter()
-        .filter(|e| matches!(e.event, Event::Deposited { .. }))
-        .filter_map(|e| {
-            let mut meta = e.meta;
-            meta.position.log_index = meta.position.log_index.checked_sub(1)?;
-            let held = logs.events().iter().any(|x| {
-                x.meta.position == meta.position && matches!(x.event, Event::Note { .. })
-            });
-            (!held).then(|| ChainEvent {
-                meta,
-                event: Event::Note {
-                    hint: [0; 32],
-                    data: Vec::new(),
-                },
+    let missing: Vec<ChainEvent> =
+        logs.events()
+            .iter()
+            .filter(|e| matches!(e.event, Event::Deposited { .. }))
+            .filter_map(|e| {
+                let mut meta = e.meta;
+                meta.position.log_index = meta.position.log_index.checked_sub(1)?;
+                let held = logs.events().iter().any(|x| {
+                    x.meta.position == meta.position && matches!(x.event, Event::Note { .. })
+                });
+                (!held).then(|| ChainEvent {
+                    meta,
+                    event: Event::Note {
+                        hint: [0; 32],
+                        data: Vec::new(),
+                    },
+                })
             })
-        })
-        .collect();
+            .collect();
     logs.extend(missing);
 }

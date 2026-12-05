@@ -680,9 +680,13 @@ fn rejected_keystore_events_are_undone_exactly_at_every_size() {
     for n in 0..=33u64 {
         // A wrong-root insert at the current size, then a wrong-root update of
         // every leaf: each must leave the tree exactly as the shadow.
-        assert!(t.apply_leaf_inserted(Field::from(7_000 + n), bogus, n).is_err());
+        assert!(t
+            .apply_leaf_inserted(Field::from(7_000 + n), bogus, n)
+            .is_err());
         for i in 0..n {
-            assert!(t.apply_leaf_updated(Field::from(8_000 + i), bogus, i).is_err());
+            assert!(t
+                .apply_leaf_updated(Field::from(8_000 + i), bogus, i)
+                .is_err());
         }
         assert_eq!(t.size(), shadow.size(), "size {n}");
         assert_eq!(t.root(), shadow.root(), "size {n}");
@@ -697,6 +701,7 @@ fn rejected_keystore_events_are_undone_exactly_at_every_size() {
         // The honest insert still applies.
         let leaf = Field::from(1_000 + n);
         shadow.insert(leaf).unwrap();
-        t.apply_leaf_inserted(leaf, shadow.root().unwrap(), n).unwrap();
+        t.apply_leaf_inserted(leaf, shadow.root().unwrap(), n)
+            .unwrap();
     }
 }
