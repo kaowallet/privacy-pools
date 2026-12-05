@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+  # The feature set the workspace `justfile` uses for `just lint` / `just test`.
+  CI_FEATURES: privacy-pools/download,privacy-pools/keys-v2,privacy-pools/onchain
+
+jobs:
+  fmt:
+    name: Format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - run: cargo fmt --all -- --check
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      # `circom-witnesscalc` builds with bindgen + prost, which need libclang and protoc.
+      - name: Install native build deps
+        run: sudo apt-get update && sudo apt-get install -y libclang-dev protobuf-compiler
+      - run: cargo clippy --workspace --all-targets --locked --features "$CI_FEATURES" -- -D warnings
+
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Install native build deps
+        run: sudo apt-get update && sudo apt-get install -y libclang-dev protobuf-compiler
+      - run: cargo test --workspace --release --locked --features "$CI_FEATURES"

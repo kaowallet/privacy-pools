@@ -14,10 +14,13 @@ use crate::error::{Error, Result};
 use crate::field::Field;
 
 /// A 20-byte Ethereum address.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Address(pub [u8; 20]);
 
 impl Address {
+    /// `0x0000…0000`.
+    pub const ZERO: Address = Address([0; 20]);
+
     pub fn from_bytes(b: [u8; 20]) -> Self {
         Address(b)
     }
@@ -32,16 +35,60 @@ impl Address {
         })?;
         Ok(Address(arr))
     }
+
+    /// The EIP-55 mixed-case `0x…` form (what wallets and viem print).
+    pub fn to_checksum(self) -> String {
+        let lower = hex::encode(self.0);
+        let hash = keccak256(lower.as_bytes());
+        let mixed: String = lower
+            .chars()
+            .enumerate()
+            .map(|(i, c)| {
+                let nibble = (hash[i / 2] >> (4 * (1 - i % 2))) & 0xf;
+                if nibble >= 8 {
+                    c.to_ascii_uppercase()
+                } else {
+                    c
+                }
+            })
+            .collect();
+        format!("0x{mixed}")
+    }
+
+    /// `uint256(uint160(address))` as a field element — how addresses and
+    /// token ids enter Privacy Pools v2 circuits.
+    pub fn to_field(self) -> Field {
+        Field::from_bytes_be(&self.0)
+    }
 }
 
-fn keccak256(data: &[u8]) -> [u8; 32] {
+pub(crate) fn keccak256(data: &[u8]) -> [u8; 32] {
     let mut h = Keccak256::new();
     h.update(data);
     h.finalize().into()
 }
 
+/// An address left-padded to an ABI word.
+pub(crate) fn address_word(a: Address) -> [u8; 32] {
+    let mut w = [0u8; 32];
+    w[12..].copy_from_slice(&a.0);
+    w
+}
+
+/// `len | data (right-padded to 32)` — an ABI `bytes` tail.
+pub(crate) fn encode_bytes(buf: &mut Vec<u8>, data: &[u8]) {
+    buf.extend_from_slice(&word(data.len() as u64));
+    buf.extend_from_slice(data);
+    buf.resize(buf.len() + padded_len(data.len()) - data.len(), 0);
+}
+
+/// `n` rounded up to a whole number of ABI words.
+pub(crate) fn padded_len(n: usize) -> usize {
+    n.div_ceil(32) * 32
+}
+
 /// Big-endian 32-byte (uint256) encoding of a u64.
-fn word(x: u64) -> [u8; 32] {
+pub(crate) fn word(x: u64) -> [u8; 32] {
     let mut b = [0u8; 32];
     b[24..].copy_from_slice(&x.to_be_bytes());
     b
@@ -104,14 +151,8 @@ pub fn context(processooor: Address, data: &[u8], scope: Field) -> Field {
     buf.extend_from_slice(&word(0x40));
     buf.extend_from_slice(&scope.to_bytes_be());
     // withdrawal tuple
-    buf.extend_from_slice(&[0u8; 12]); // address left-pad
-    buf.extend_from_slice(&processooor.0);
+    buf.extend_from_slice(&address_word(processooor));
     buf.extend_from_slice(&word(0x40)); // offset to data, relative to tuple start
-    buf.extend_from_slice(&word(data.len() as u64));
-    buf.extend_from_slice(data);
-    let rem = data.len() % 32;
-    if rem != 0 {
-        buf.extend(std::iter::repeat(0u8).take(32 - rem));
-    }
+    encode_bytes(&mut buf, data);
     Field::from_bytes_be(&keccak256(&buf))
 }

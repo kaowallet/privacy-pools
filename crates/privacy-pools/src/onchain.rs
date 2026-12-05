@@ -118,11 +118,11 @@ fn parse_u256(s: &str) -> Result<U256> {
 }
 
 /// `(pA, pB, pC, pubSignals)` in the Solidity proof-struct shape.
-type ProofParts = ([U256; 2], [[U256; 2]; 2], [U256; 2], Vec<U256>);
+pub(crate) type ProofParts = ([U256; 2], [[U256; 2]; 2], [U256; 2], Vec<U256>);
 
 /// Parse a proof's `(pA, pB, pC, pubSignals)` from its Solidity calldata form
 /// (which already applies the G2 `c1`/`c0` swap).
-fn proof_parts(proof: &Groth16Proof) -> Result<ProofParts> {
+pub(crate) fn proof_parts(proof: &Groth16Proof) -> Result<ProofParts> {
     let cd = proof.to_solidity_calldata();
     let pa = [parse_u256(&cd.a[0])?, parse_u256(&cd.a[1])?];
     let pb = [

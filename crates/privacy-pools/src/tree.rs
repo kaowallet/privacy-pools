@@ -79,10 +79,17 @@ impl MerkleProof {
 /// [`generate_proof`](LeanImt::generate_proof) to get circuit inputs. The hash
 /// is `Poseidon([left, right])`; a node with a single child takes that child's
 /// value directly.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct LeanImt {
     /// `nodes[0]` = leaves; `nodes[level]` = that level's nodes; last = `[root]`.
     nodes: Vec<Vec<Field>>,
+}
+
+/// An empty tree (same as [`LeanImt::new`]: one, empty, leaf level).
+impl Default for LeanImt {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl LeanImt {
@@ -93,10 +100,25 @@ impl LeanImt {
     }
 
     /// Build directly from a list of leaves (insertion order preserved).
+    ///
+    /// Level by level: each internal node is hashed once (n − 1 hashes), so
+    /// this is several times faster than inserting one leaf at a time, and
+    /// gives the same tree.
     pub fn from_leaves(leaves: &[Field]) -> Result<Self> {
-        let mut t = Self::new();
-        t.insert_many(leaves)?;
-        Ok(t)
+        let mut nodes = vec![leaves.to_vec()];
+        while nodes.last().is_some_and(|level| level.len() > 1) {
+            let level = nodes.last().expect("non-empty");
+            let next = level
+                .chunks(2)
+                .map(|pair| match *pair {
+                    [left, right] => poseidon2(left, right),
+                    [lone] => Ok(lone), // a lone left child is promoted
+                    _ => unreachable!("chunks(2)"),
+                })
+                .collect::<Result<Vec<_>>>()?;
+            nodes.push(next);
+        }
+        Ok(Self { nodes })
     }
 
     /// Number of leaves.
@@ -139,6 +161,32 @@ impl LeanImt {
         Ok(())
     }
 
+    /// Replace the leaf at array position `index` (zk-kit `update`), rehashing
+    /// its path to the root.
+    pub fn update(&mut self, mut index: usize, leaf: Field) -> Result<()> {
+        if index >= self.size() {
+            return Err(Error::Input(format!(
+                "leaf index {index} out of range (size {})",
+                self.size()
+            )));
+        }
+        let mut node = leaf;
+        for level in 0..self.depth() {
+            self.nodes[level][index] = node;
+            node = if index & 1 == 1 {
+                poseidon2(self.nodes[level][index - 1], node)?
+            } else if let Some(&right) = self.nodes[level].get(index + 1) {
+                poseidon2(node, right)?
+            } else {
+                node // a lone left child is promoted
+            };
+            index >>= 1;
+        }
+        let depth = self.depth();
+        self.nodes[depth] = vec![node];
+        Ok(())
+    }
+
     /// Append many leaves.
     pub fn insert_many(&mut self, leaves: &[Field]) -> Result<()> {
         for &leaf in leaves {
@@ -161,10 +209,10 @@ impl LeanImt {
             .ok_or_else(|| Error::Input("empty tree".into()))?;
         let mut siblings = Vec::new();
         let mut path = Vec::new();
-        for level in 0..self.depth() {
+        for nodes in self.nodes.iter().take(self.depth()) {
             let is_right = index & 1;
             let sibling_index = if is_right == 1 { index - 1 } else { index + 1 };
-            if let Some(&sibling) = self.nodes[level].get(sibling_index) {
+            if let Some(&sibling) = nodes.get(sibling_index) {
                 path.push(is_right as u64);
                 siblings.push(sibling);
             }

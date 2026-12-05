@@ -1,0 +1,527 @@
+{
+ "generator": "validation/differential-v2/flow-vectors/payment_sdk.ts",
+ "sdk": "@0xbow/privacy-pools-v2-sdk@1.0.2",
+ "owner": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+ "signature": "0xcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd1c",
+ "viewingPrivateKey": "0xf05236df4b6ca76b25b828db3f8f1f57a5cec783c463f45120b071bd19cb1c6f",
+ "defaultExpiryMs": 604800000,
+ "scanExpiryGraceMs": 86400000,
+ "generate": [
+  {
+   "name": "default-5-slots",
+   "amount": "25",
+   "token": "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE",
+   "slots": null,
+   "expiryMs": null,
+   "nowMs": 1797000000000,
+   "draws": [
+    "0xec0416f770568b97cb51704af5c6c03355f7c1c999b3c5493da04119174d45183f77e22c63641d19f6d187824976db45",
+    "0xb13cfdcd4b31e89ddacf62172547ab979cef0a6accdb60c630a27fc308137725fa05e6ede02ba1a622719e6e866d57fa",
+    "0x37721e82f3906fabd1d12d989bccb08c0894b1b230bc5b36f1c73053474605bf5a9a40eafca05596edd0ce008cdf58a5",
+    "0x6c36506867b4c50d8bcb4068319f7362f328197a11552bfa5512c144b594da5935358ddff0f6726f2aa48a0f0ffefa82",
+    "0x4a0604591eb502d29774f1b9ef4934c06b74ef142a1801d539491bd96f4ae6112ca74beba852966db149d69b03ecc380",
+    "0x813c3bf05eb281506131e6e312101396e4f50a965ad2e209878ad93909359142e41d7ac99358a5242d76447bf1977bf7"
+   ],
+   "request": {
+    "paymentId": "0x0e538bb1a7e8f4f77dc20fe071de4f0b2e90780e503a138bdf65885e43f8bb49",
+    "noteAddressHashes": [
+     "0x17d4c0bbeb0163d8d56dea1cac753207fd007b9e5324d65c23928e6cc444e94b",
+     "0x2251af3e60925a60616d34554d14ceeaf34d3b62ee64544f3b8f9ad8e72f2ca0",
+     "0x0b5be1ee78452352075fdfe3efcecd2370f80e96035e17648ea0eed0788c56dd",
+     "0x2306c22e9708ad52b14996f342a48e483b3322ecfe50b39a40bb0eacbd78d4cf",
+     "0x067e5f8d72f3b1808d128aa15822d2be9b4917d1318fa4b62a902571935f6c5f"
+    ],
+    "amount": "0x0000000000000000000000000000000000000000000000000000000000000019",
+    "tokenId": "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE",
+    "tag": "0x1864eb5e9630fa8a0d76c506eb3f358d2ac3ea2b13317f5e8bf38a82dd48e2f7",
+    "paymentPubKey": "0x93c415a8112ed441c7d28fa24332ae0aaf12a1edd6661069184573c9cac03d73",
+    "expiresAt": "0x000000000000000000000000000000000000000000000000000001a289987600"
+   },
+   "requestJson": "{\"paymentId\":\"0x0e538bb1a7e8f4f77dc20fe071de4f0b2e90780e503a138bdf65885e43f8bb49\",\"noteAddressHashes\":[\"0x17d4c0bbeb0163d8d56dea1cac753207fd007b9e5324d65c23928e6cc444e94b\",\"0x2251af3e60925a60616d34554d14ceeaf34d3b62ee64544f3b8f9ad8e72f2ca0\",\"0x0b5be1ee78452352075fdfe3efcecd2370f80e96035e17648ea0eed0788c56dd\",\"0x2306c22e9708ad52b14996f342a48e483b3322ecfe50b39a40bb0eacbd78d4cf\",\"0x067e5f8d72f3b1808d128aa15822d2be9b4917d1318fa4b62a902571935f6c5f\"],\"amount\":\"0x0000000000000000000000000000000000000000000000000000000000000019\",\"tokenId\":\"0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE\",\"tag\":\"0x1864eb5e9630fa8a0d76c506eb3f358d2ac3ea2b13317f5e8bf38a82dd48e2f7\",\"paymentPubKey\":\"0x93c415a8112ed441c7d28fa24332ae0aaf12a1edd6661069184573c9cac03d73\",\"expiresAt\":\"0x000000000000000000000000000000000000000000000000000001a289987600\"}",
+   "paymentPrivKey": "0x50dfb9b4761f8b512045b0caf356e14297c2e5e0740eb22e6f65958b6b0d6b66",
+   "stored": {
+    "paymentId": "0x0e538bb1a7e8f4f77dc20fe071de4f0b2e90780e503a138bdf65885e43f8bb49",
+    "noteAddressHashes": [
+     "0x17d4c0bbeb0163d8d56dea1cac753207fd007b9e5324d65c23928e6cc444e94b",
+     "0x2251af3e60925a60616d34554d14ceeaf34d3b62ee64544f3b8f9ad8e72f2ca0",
+     "0x0b5be1ee78452352075fdfe3efcecd2370f80e96035e17648ea0eed0788c56dd",
+     "0x2306c22e9708ad52b14996f342a48e483b3322ecfe50b39a40bb0eacbd78d4cf",
+     "0x067e5f8d72f3b1808d128aa15822d2be9b4917d1318fa4b62a902571935f6c5f"
+    ],
+    "noteSecretsMap": [
+     [
+      "0x17d4c0bbeb0163d8d56dea1cac753207fd007b9e5324d65c23928e6cc444e94b",
+      "0x2a2f8e8a1c2411b3e18f50eebc5f337d48d8298a33db6403c7a5e8c55977c7c3"
+     ],
+     [
+      "0x2251af3e60925a60616d34554d14ceeaf34d3b62ee64544f3b8f9ad8e72f2ca0",
+      "0x29907dc0d5c8db9405ff165aea0c683e669eb00f84b3fab0c7d493f131cd65ce"
+     ],
+     [
+      "0x0b5be1ee78452352075fdfe3efcecd2370f80e96035e17648ea0eed0788c56dd",
+      "0x0842a4fc0cb3135a8390747a9a7f5dae647e86821a761ffd37005dfd46036a3e"
+     ],
+     [
+      "0x2306c22e9708ad52b14996f342a48e483b3322ecfe50b39a40bb0eacbd78d4cf",
+      "0x0c9658d38945826ac6b43f944d5d4d9c1161c18257db83ff647e9700d24f473c"
+     ],
+     [
+      "0x067e5f8d72f3b1808d128aa15822d2be9b4917d1318fa4b62a902571935f6c5f",
+      "0x1348351628ea7d67511400d7599e95687438139af517f95a831a4d911b898bc8"
+     ]
+    ],
+    "amount": "0x0000000000000000000000000000000000000000000000000000000000000019",
+    "tokenId": "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE",
+    "tag": "0x1864eb5e9630fa8a0d76c506eb3f358d2ac3ea2b13317f5e8bf38a82dd48e2f7",
+    "paymentPubKey": "0x93c415a8112ed441c7d28fa24332ae0aaf12a1edd6661069184573c9cac03d73",
+    "recipientAddress": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+    "status": "OPEN",
+    "createdAt": "0x000000000000000000000000000000000000000000000000000001a2658bf200",
+    "expiresAt": "0x000000000000000000000000000000000000000000000000000001a289987600",
+    "fulfilledByCommitments": [],
+    "consumedSlots": []
+   }
+  },
+  {
+   "name": "one-slot-usdc",
+   "amount": "1000000",
+   "token": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
+   "slots": 1,
+   "expiryMs": 3600000,
+   "nowMs": 1797000000000,
+   "draws": [
+    "0x9e017f54c693cb11e2fb56baaa6761a147b44dcac7e6e8d92b328e3467c8a6a8f47e1b7d923e9341b671c4fb27807c43",
+    "0xa89adc9b682ad7bf50ffc7c0f59b42b2059a6f629be8d895529d8a4438a470b62acf4cf4bf98f6a92a1c6c9a65aecd24"
+   ],
+   "request": {
+    "paymentId": "0x091482e7e4284f59a01d6e679f87b9df2d98e2a34edeb0dcf7886410a704bcc4",
+    "noteAddressHashes": [
+     "0x16eb0f21a469dd86f6876f6a71d2613ef5ed60e86e714d26fd36cc3a9d62340b"
+    ],
+    "amount": "0x00000000000000000000000000000000000000000000000000000000000f4240",
+    "tokenId": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
+    "tag": "0x27fc6892d6e28b5e3b172e2264f8d9f3221afb37713fb6ef575d417ae0480be3",
+    "paymentPubKey": "0xc0ca2e724320b68fe433125c7253a43980283c7173812179717812f2f9bece71",
+    "expiresAt": "0x000000000000000000000000000000000000000000000000000001a265c2e080"
+   },
+   "requestJson": "{\"paymentId\":\"0x091482e7e4284f59a01d6e679f87b9df2d98e2a34edeb0dcf7886410a704bcc4\",\"noteAddressHashes\":[\"0x16eb0f21a469dd86f6876f6a71d2613ef5ed60e86e714d26fd36cc3a9d62340b\"],\"amount\":\"0x00000000000000000000000000000000000000000000000000000000000f4240\",\"tokenId\":\"0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238\",\"tag\":\"0x27fc6892d6e28b5e3b172e2264f8d9f3221afb37713fb6ef575d417ae0480be3\",\"paymentPubKey\":\"0xc0ca2e724320b68fe433125c7253a43980283c7173812179717812f2f9bece71\",\"expiresAt\":\"0x000000000000000000000000000000000000000000000000000001a265c2e080\"}",
+   "paymentPrivKey": "0xf8b6214a8397996af7b0ca1769d817e532ae7b79c21ab034a46f765bdc0e0040",
+   "stored": {
+    "paymentId": "0x091482e7e4284f59a01d6e679f87b9df2d98e2a34edeb0dcf7886410a704bcc4",
+    "noteAddressHashes": [
+     "0x16eb0f21a469dd86f6876f6a71d2613ef5ed60e86e714d26fd36cc3a9d62340b"
+    ],
+    "noteSecretsMap": [
+     [
+      "0x16eb0f21a469dd86f6876f6a71d2613ef5ed60e86e714d26fd36cc3a9d62340b",
+      "0x13191ec9116914f7d41fc98620f1c2caf59baa1efc37e52044be65633b3de7d4"
+     ]
+    ],
+    "amount": "0x00000000000000000000000000000000000000000000000000000000000f4240",
+    "tokenId": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
+    "tag": "0x27fc6892d6e28b5e3b172e2264f8d9f3221afb37713fb6ef575d417ae0480be3",
+    "paymentPubKey": "0xc0ca2e724320b68fe433125c7253a43980283c7173812179717812f2f9bece71",
+    "recipientAddress": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+    "status": "OPEN",
+    "createdAt": "0x000000000000000000000000000000000000000000000000000001a2658bf200",
+    "expiresAt": "0x000000000000000000000000000000000000000000000000000001a265c2e080",
+    "fulfilledByCommitments": [],
+    "consumedSlots": []
+   }
+  },
+  {
+   "name": "three-slots",
+   "amount": "340282366920938463463374607431768211455",
+   "token": "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE",
+   "slots": 3,
+   "expiryMs": 1,
+   "nowMs": 1797000000000,
+   "draws": [
+    "0x852a19119a864b94c17fdf7ce9b0cb79207e8e4d8bc873657b5c8a9a2e811fa834e130d55c55a8860b5685e621551ed0",
+    "0xe5e113435ec0c1e5f4b6506f1a0341632ff8f169a3ea64ce0ac7bff54ab6a1122aa5e0d565a9dbdaddda6f5adb8ad3ee",
+    "0x14ea65b78d58c7a84867b7830cb6328654c7d30a286c81118281f6c71a022a0addd10b0a8a99e56c1438cf0f0671cba4",
+    "0x33e8c64166957818b8367730dbe00415e9590d686e651c30983d1c641a729a8c5bd294d57dff9f58697c22252705ee41"
+   ],
+   "request": {
+    "paymentId": "0x09fd073f06d863d0f3fc64e5cd81a0765f77097be888d5cf698124e14118c61f",
+    "noteAddressHashes": [
+     "0x03d451ab7d33849c1787e26df0f4009559b9c8f27fa8766c0ce2db89bc101473",
+     "0x0bc9d0d10377e7166defbe970ac1fe3dc19fc8ce1bbe5f3d679835c6221e8926",
+     "0x006f6112015eadf8b4352f24365c75e525d4bbf13e611b950cc90160422ce721"
+    ],
+    "amount": "0x00000000000000000000000000000000ffffffffffffffffffffffffffffffff",
+    "tokenId": "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE",
+    "tag": "0x06259b527a0467e6df3806e24429044afe467a627d762c262c1d426fa0c03c6f",
+    "paymentPubKey": "0x14a87f7a6652e375d179d7905ee97965bd663b2ff97c470fcbcceb2122a12f65",
+    "expiresAt": "0x000000000000000000000000000000000000000000000000000001a2658bf201"
+   },
+   "requestJson": "{\"paymentId\":\"0x09fd073f06d863d0f3fc64e5cd81a0765f77097be888d5cf698124e14118c61f\",\"noteAddressHashes\":[\"0x03d451ab7d33849c1787e26df0f4009559b9c8f27fa8766c0ce2db89bc101473\",\"0x0bc9d0d10377e7166defbe970ac1fe3dc19fc8ce1bbe5f3d679835c6221e8926\",\"0x006f6112015eadf8b4352f24365c75e525d4bbf13e611b950cc90160422ce721\"],\"amount\":\"0x00000000000000000000000000000000ffffffffffffffffffffffffffffffff\",\"tokenId\":\"0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE\",\"tag\":\"0x06259b527a0467e6df3806e24429044afe467a627d762c262c1d426fa0c03c6f\",\"paymentPubKey\":\"0x14a87f7a6652e375d179d7905ee97965bd663b2ff97c470fcbcceb2122a12f65\",\"expiresAt\":\"0x000000000000000000000000000000000000000000000000000001a2658bf201\"}",
+   "paymentPrivKey": "0xa8708c80d4177cbda9d035d9f3e770704f58c80c6cfcaded1c4ba96427e0944d",
+   "stored": {
+    "paymentId": "0x09fd073f06d863d0f3fc64e5cd81a0765f77097be888d5cf698124e14118c61f",
+    "noteAddressHashes": [
+     "0x03d451ab7d33849c1787e26df0f4009559b9c8f27fa8766c0ce2db89bc101473",
+     "0x0bc9d0d10377e7166defbe970ac1fe3dc19fc8ce1bbe5f3d679835c6221e8926",
+     "0x006f6112015eadf8b4352f24365c75e525d4bbf13e611b950cc90160422ce721"
+    ],
+    "noteSecretsMap": [
+     [
+      "0x03d451ab7d33849c1787e26df0f4009559b9c8f27fa8766c0ce2db89bc101473",
+      "0x055dde19ccbeb2b86d1e4eaa5bd75b81514cec03026eccb76f7c2c921bc28f72"
+     ],
+     [
+      "0x0bc9d0d10377e7166defbe970ac1fe3dc19fc8ce1bbe5f3d679835c6221e8926",
+      "0x29f81b6a0cf2b95b8a6a09311b5d97d6741e7877353ac5fd0e31244b3a1916fc"
+     ],
+     [
+      "0x006f6112015eadf8b4352f24365c75e525d4bbf13e611b950cc90160422ce721",
+      "0x076b8d33e5bcd0ff2575e8736a9f8d628fd6022a5cb8e445f82caf490e733a2d"
+     ]
+    ],
+    "amount": "0x00000000000000000000000000000000ffffffffffffffffffffffffffffffff",
+    "tokenId": "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE",
+    "tag": "0x06259b527a0467e6df3806e24429044afe467a627d762c262c1d426fa0c03c6f",
+    "paymentPubKey": "0x14a87f7a6652e375d179d7905ee97965bd663b2ff97c470fcbcceb2122a12f65",
+    "recipientAddress": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+    "status": "OPEN",
+    "createdAt": "0x000000000000000000000000000000000000000000000000000001a2658bf200",
+    "expiresAt": "0x000000000000000000000000000000000000000000000000000001a2658bf201",
+    "fulfilledByCommitments": [],
+    "consumedSlots": []
+   }
+  }
+ ],
+ "scan": {
+  "requests": [
+   "default-5-slots",
+   "three-slots"
+  ],
+  "events": [
+   {
+    "what": "A slot0 genuine 10",
+    "hint": "0x1864eb5e9630fa8a0d76c506eb3f358d2ac3ea2b13317f5e8bf38a82dd48e2f7",
+    "data": "0x5019c7bf3b291307184530652d9849ba9329021c0b0e04c9f98aef01c2beb453f4ff1c6e3da5cd36faeded57fc3801312eeae713cc43336ea53fec96d811dac1832aca927212b254ce82038fe89b0abfdf874ab4f84619845f99d77b0fa98817b5e45f6a0111350c4e822dd589056a272cf4201b3b9c3ab7d410bf29cf48ae8b973255d36e93c4ea8b4d1261e7af0efcc40a9fc58022bfa355dbe7eead9c7e8d307b82dfa2fdc16a37ea831d6bafbc82267afe3ea4aa8d1efac8cbe5ed34b1906a13fe70"
+   },
+   {
+    "what": "A slot1 genuine 15 (second label)",
+    "hint": "0x1864eb5e9630fa8a0d76c506eb3f358d2ac3ea2b13317f5e8bf38a82dd48e2f7",
+    "data": "0xb240b0697913873df735200c5b0d8bc5605203921ba8995fd09078811ed1aa00e22df478c7db299c50a5aaee4571589f21fcd9c20ad172cda7bea79ada4265d1ba17d0dca99d7db29a482ae3a3bdc1908fc0063d4d059cd5f2ec60e9ef77325757cc05a29a680941fca5a6d4439fb0cc6f499cee29493490ee2d2efa46cb0322efbc92d25a377778a120162e5fa14ed3aab7ceffade9bebd3ed03c05a84c74a6739ed7f8da413a131fb3ff697a8c557ae7f19f65eff8c7e45c656d8b34e6143b7acfd90e"
+   },
+   {
+    "what": "A slot0 again (duplicate slot, other label)",
+    "hint": "0x1864eb5e9630fa8a0d76c506eb3f358d2ac3ea2b13317f5e8bf38a82dd48e2f7",
+    "data": "0x10b14e8a4525aca9fd7a9a8b369a9cd50c420e0e163c3060c3b3c7f75725c81ef61a0678c0757bd13dd5107d96d4e70bf110f319cfcc51f8e0a0aa6c2a45ad7d8745b315bd32b3a57b2280b03418187a365ece2608dae29dfe2056278bc265152cf1b31be105bfb60f595470dd599199a7911500a7c945ecc0531170898d77acf6f481d3ee911afd07b497ff3cfa4aee7fc9c19fbaa31b132fa79a8a237ebd32084fe81fe2306ef27c35621824375d1c74ade9242293472942c5fe282a8a63e3c2dee1bf"
+   },
+   {
+    "what": "A slot2 zero value (phantom)",
+    "hint": "0x1864eb5e9630fa8a0d76c506eb3f358d2ac3ea2b13317f5e8bf38a82dd48e2f7",
+    "data": "0xee692434b5bc42330815dcffbcfbfcab43e1023bae3daf98ac40b112b940480395f168234746e282e24cbfd43195565b53bb5f1ec68db476e6c82a0e38e7c98375fae138c88b1aa2a90ef5f4ef1f274cce569b206766ffd715dbc0ed5052304fd3564b84f34e8cca8451020f449c6772911aa50df737b03d6ac8966e52652de3dad9c5511507ef3e4c7b46225b5d0dd94958b6e10b9fcf2d03b83ffc1a385f7a31b109e28eeb053e1524dc6236134720f9c77ed93a93caca49c6da20b8dfd477739beb47"
+   },
+   {
+    "what": "A tag, hash not a slot",
+    "hint": "0x1864eb5e9630fa8a0d76c506eb3f358d2ac3ea2b13317f5e8bf38a82dd48e2f7",
+    "data": "0x087c66f3a9812372a8b40a2ff0e16b448b36674c480e529ac9bd97e741f776122669120998e41c9adc0b6f7f436cd7b26124a2760b6ddd2dcafc56c6a0327a62f68cc19d3377ced3cd3e964d9b588d2d52bb534dedaeb1c9545f4f20c1173138f213d49133e7ca2282950eee1701aa88fb545bf20fb15f9c2a6845c484b8988553afb97e72d29b7d0fcc941581ffb3159f86c0665bdc17bd8d0be4daf3c1d06942535e49c6a2b8e1aa2741a8f205dcf974bb82ec72215285c240157d61ef8adb75a847f7"
+   },
+   {
+    "what": "A tag, sealed to another key",
+    "hint": "0x1864eb5e9630fa8a0d76c506eb3f358d2ac3ea2b13317f5e8bf38a82dd48e2f7",
+    "data": "0xa40779905611cf3e85b674dfc251eaa42253a85c20e8560432a1656918e8d11ef56d909fc7c044d3fa6d138a517c702fc8db7065c62aca5d6b6c94842779a6c4cd1c600302e84b0093e07c47b2fd637a2bf4c05b562c66426f22f00132264dd6cbf83271d774292c50bd5942ff654660ac759f9649a27c2622121e6161e112343601a00c824718a9177999e7b7e6787be1d58861ac9bca8110be199bebbd3c2c5d9d6b6c53ef5b5ecdfd0ec22a24f974413f14b1b6050eb4b71fbad9788ea052ff3cb192"
+   },
+   {
+    "what": "A key, random hint (not the tag)",
+    "hint": "0x2b19f99baf66d35eeedf97296ee41aba6bb8c0f957f191bda156bb39d1be29a9",
+    "data": "0x657a49d2047b00b9e07fb28cf21c0cf373398c251931b64054ac52b88e71771ff167e7f1a7b94c754b97d83da81b5d4805a1904180fdd6d75e7eb5fa42ea9a5c84e860fe361d2366f1022be4f796f978d31bd9b34d6ef35fdfed86bf49db677d4d1c5a47c72dbb8506d8a6464b7498b5a47591035ed4e2cbf5e30820220085f4f3b2fa1e949a47ed4a2987f6c6d89f1f4daf381a439a3d743aeb1557d283a395f9b39a334ca99879c49398b4097fc1171559634cbd5c9ff8333b8f71f51228ccfc90eb37"
+   },
+   {
+    "what": "A tag, FULL payload",
+    "hint": "0x1864eb5e9630fa8a0d76c506eb3f358d2ac3ea2b13317f5e8bf38a82dd48e2f7",
+    "data": "0xbe732b8e6c0133de043e0d53eef36c39b6ab8cf72aeeddcc269e00975316ed23f2873e8ed7211eacd8995ce124576aaaaf2a2579f4b29aa956c56c4709cca7a208cab75f65d76d0aa962944fc821e331c5ed91738cc5b403e003db947afb186120e5b38a567729f163ff733d5c9ff119b1ed63e1db4d3e0c538a5e4011c3ed70802d87cfacddc4f19ff1f69b4d95d3974cad0f6f6eeae48a2953da583b2b761d6398fd3f4df6811154c65f92abc5545ad6ba060435e34a0d53cdeb2039240d68f3eb9aa0"
+   },
+   {
+    "what": "A slot3 other token",
+    "hint": "0x1864eb5e9630fa8a0d76c506eb3f358d2ac3ea2b13317f5e8bf38a82dd48e2f7",
+    "data": "0xc119d658aba5879d744c8014137fbb5d9c9bc977aecb5aa13740140bae8e0867ecfcac022c6a559ac940c4792853e17913fad6f46c98950d71d9b9bd44962ffe539e48ef33b17122926e9117c55b117c659278284864b243bea6aef873a844b73f7ba9c6faebe42c3e658438208cab3f2c70542a7f3a7740cd117dc50b5c46ebb3e097344764b1d1305dc65afe25fea99a775f81135648e08776f96d4b867ffa61b0b2fac74f0678dfc2b5c2dbdae4f6118496e6944c7f4974eee581af9ccf19a353534a"
+   },
+   {
+    "what": "B slot0 genuine max",
+    "hint": "0x06259b527a0467e6df3806e24429044afe467a627d762c262c1d426fa0c03c6f",
+    "data": "0xc4066c108fb4184b4f0329fc79840c6fa72b11b785a263a4d7006e5954e8465d4f950602ff204df08fc1c1d4cce3bd033b94a1c19244694acdf0837067748d8f547f6f704615a73254bd350378edc4a50b8ad150df1d40255e2e00958966ff55935850d06b3d82bae87b20a6f501a89ead7ce35d3ecd42aeb46600494fd7cd4a581a00f11dcd5fd5c50fa9aa9164691198ddc38839b3191c6d1de4c0a61aeacaee4c21484f34616273ce860d9536055c2b939aebb2e98dcbaa622e8d44b9683dd08bc685"
+   },
+   {
+    "what": "B slot of A under B's tag and key",
+    "hint": "0x06259b527a0467e6df3806e24429044afe467a627d762c262c1d426fa0c03c6f",
+    "data": "0x6bb3ee0199139004ff11d6d1eac7a298aa49719c55f4e2f1f5d1fd6589620549a0a8b24a0e28c03a62baf961359651e84d86daf3c2a33c678443704797640f16986b6271b717397d464ba6c36d9685b93824cb0932a60872435f8a67782529082820a27982ce827b416672d8b283ada9ea6cf10125da0b9dfaf24fca3802421069920925a0207b208268657c354a2a3cd8ea85c35bd920793c1f33bb23098e7d92cd58328b67ad6a9a25f8054fe1dd44307443ea24a602d61e8751d6481e8569a5acfebf"
+   },
+   {
+    "what": "B tag, A's key",
+    "hint": "0x06259b527a0467e6df3806e24429044afe467a627d762c262c1d426fa0c03c6f",
+    "data": "0x6304fac637eda9fe018b7dae38ce86789a1dab466b238067ec63f64384e9a2428901b1fac58f695e92e6c6bce324d92ef4cfefa2b83637f409fce48a4154300d5751081f04150d3d676bc69897d166ee4a165419d12ca70edc13eba81919322cb8f797b0760ac9c6f43abbef8da540b92048ce5b4ac044ff5c93197a58ddff26a68de08ee3668b53a026f9f9ce67ec6482e34da1b4a01cb11d298a2b56bc4f89c7457aee50b1efcaf1159a19bd9faba34f8ec743d8f4a9402d29af7aecda333df0eec711"
+   },
+   {
+    "what": "A slot0 genuine 10 replayed (same payload values)",
+    "hint": "0x1864eb5e9630fa8a0d76c506eb3f358d2ac3ea2b13317f5e8bf38a82dd48e2f7",
+    "data": "0x4cfe299dcc8224d0912adc0f3fa14a103ecc3763f98f5b93868f22e5a00dfa6267f057c645eb766ca1aea493470f5625546e191d9542e997016b2ed055de58a3d85f1a7e4f06efb94fdcfc270267dd85f8cbdb9f63cc2836dd1518c81fc1017a7ba205b22e582aa4bc7c668916ebb74b7b7b1df5e16cab213677719a0c19f02e0eec0104c8e6e2b7e4095ac3ee9bad1f4ea240b2543eaa20b3ec55c959d32c5a3c064dcb9f91d31789c962063c0040ad798360d7b1589f90649ef230fb8bd094ce83aa98"
+   }
+  ],
+  "found": [
+   {
+    "event": 0,
+    "paymentId": "0x0e538bb1a7e8f4f77dc20fe071de4f0b2e90780e503a138bdf65885e43f8bb49",
+    "commitment": "0x2d08f34600986d3082650c582beb6be5078fc4e1fd0dd94d865635d2156fb14b",
+    "noteSecret": "0x2a2f8e8a1c2411b3e18f50eebc5f337d48d8298a33db6403c7a5e8c55977c7c3",
+    "value": "10",
+    "tokenId": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "label": "0x0beba06b4ea6d00dddd6ad5bc674e95b603aa7866e8f81af0b281f8f05c43828"
+   },
+   {
+    "event": 1,
+    "paymentId": "0x0e538bb1a7e8f4f77dc20fe071de4f0b2e90780e503a138bdf65885e43f8bb49",
+    "commitment": "0x2b29885110f481a03ba19362932f351e299214eab38b308331854af3c24933bb",
+    "noteSecret": "0x29907dc0d5c8db9405ff165aea0c683e669eb00f84b3fab0c7d493f131cd65ce",
+    "value": "15",
+    "tokenId": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "label": "0x28a1613097416f574b2f19aeda18aa64f4783b4a060d046c05e89995ed9c7354"
+   },
+   {
+    "event": 2,
+    "paymentId": "0x0e538bb1a7e8f4f77dc20fe071de4f0b2e90780e503a138bdf65885e43f8bb49",
+    "commitment": "0x051a332c3ea118c5fd1290fb06c007d62e05dea55c353a2c7624d60327a11afb",
+    "noteSecret": "0x2a2f8e8a1c2411b3e18f50eebc5f337d48d8298a33db6403c7a5e8c55977c7c3",
+    "value": "7",
+    "tokenId": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "label": "0x16ca9e67b87a9240c340ad82b30ffc2b17c77535a0d4a6b87adbac32884dbd5c"
+   },
+   {
+    "event": 3,
+    "paymentId": "0x0e538bb1a7e8f4f77dc20fe071de4f0b2e90780e503a138bdf65885e43f8bb49",
+    "commitment": "0x08de61f77d26acde03a22fca2686c1f5410ca5abdaa5ebdd38d1f10bb8f3e6d2",
+    "noteSecret": "0x0842a4fc0cb3135a8390747a9a7f5dae647e86821a761ffd37005dfd46036a3e",
+    "value": "0",
+    "tokenId": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "label": "0x2bab61a96c5145771c0563e13093646f7ac897956e9e85db09e9a1153eb09b5e"
+   },
+   {
+    "event": 8,
+    "paymentId": "0x0e538bb1a7e8f4f77dc20fe071de4f0b2e90780e503a138bdf65885e43f8bb49",
+    "commitment": "0x1e5e5f694dc8fc6e9424f8d70a829f746ab60bb427efcd7b62a637b5ffe7f6be",
+    "noteSecret": "0x0c9658d38945826ac6b43f944d5d4d9c1161c18257db83ff647e9700d24f473c",
+    "value": "5",
+    "tokenId": "0x1c7d4b196cb0c7b01d743fbc6116a902379c7238",
+    "label": "0x1954e205762003894e32e5318fa34abbb55570821fd2ae7e90701a6c69ce74bc"
+   },
+   {
+    "event": 9,
+    "paymentId": "0x09fd073f06d863d0f3fc64e5cd81a0765f77097be888d5cf698124e14118c61f",
+    "commitment": "0x2064244b6379cc876024079858b8f49a637f4e542dfd5cde97b39de4da8e085f",
+    "noteSecret": "0x055dde19ccbeb2b86d1e4eaa5bd75b81514cec03026eccb76f7c2c921bc28f72",
+    "value": "340282366920938463463374607431768211455",
+    "tokenId": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "label": "0x0786e0b8d57458bd1592cf6a09b04638574f70afc5ead84337e9cf8d4b8ed72a"
+   },
+   {
+    "event": 12,
+    "paymentId": "0x0e538bb1a7e8f4f77dc20fe071de4f0b2e90780e503a138bdf65885e43f8bb49",
+    "commitment": "0x2d08f34600986d3082650c582beb6be5078fc4e1fd0dd94d865635d2156fb14b",
+    "noteSecret": "0x2a2f8e8a1c2411b3e18f50eebc5f337d48d8298a33db6403c7a5e8c55977c7c3",
+    "value": "10",
+    "tokenId": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "label": "0x0beba06b4ea6d00dddd6ad5bc674e95b603aa7866e8f81af0b281f8f05c43828"
+   }
+  ]
+ },
+ "fulfil": [
+  {
+   "what": "zero-value phantom on slot2",
+   "commitment": "0x2074164765cb16ea80129e6a61b90cbd56f063726bcda1b1f3923d36518423ca",
+   "noteAddressHash": "0x0b5be1ee78452352075fdfe3efcecd2370f80e96035e17648ea0eed0788c56dd",
+   "value": "0",
+   "after": {
+    "status": "OPEN",
+    "fulfilledByCommitments": [
+     "0x2074164765cb16ea80129e6a61b90cbd56f063726bcda1b1f3923d36518423ca"
+    ],
+    "consumedSlots": []
+   }
+  },
+  {
+   "what": "hash that is not a slot",
+   "commitment": "0x04b78cd5707629de3882795e3ca2337cf5d5a604a4f75938f41a4108d4dc8511",
+   "noteAddressHash": "0x1ff2ef35f525e6aed4b7c01a5d0e3c1d61f6666912b625d1ba8df70b8a6c2b18",
+   "value": "9",
+   "after": {
+    "status": "OPEN",
+    "fulfilledByCommitments": [
+     "0x2074164765cb16ea80129e6a61b90cbd56f063726bcda1b1f3923d36518423ca",
+     "0x04b78cd5707629de3882795e3ca2337cf5d5a604a4f75938f41a4108d4dc8511"
+    ],
+    "consumedSlots": []
+   }
+  },
+  {
+   "what": "genuine slot0",
+   "commitment": "0x29c64f27f026e1fe9189c71ae2f4bd91c98535e992b5457a0118f0128f75fca3",
+   "noteAddressHash": "0x17d4c0bbeb0163d8d56dea1cac753207fd007b9e5324d65c23928e6cc444e94b",
+   "value": "10",
+   "after": {
+    "status": "FULFILLED",
+    "fulfilledByCommitments": [
+     "0x2074164765cb16ea80129e6a61b90cbd56f063726bcda1b1f3923d36518423ca",
+     "0x04b78cd5707629de3882795e3ca2337cf5d5a604a4f75938f41a4108d4dc8511",
+     "0x29c64f27f026e1fe9189c71ae2f4bd91c98535e992b5457a0118f0128f75fca3"
+    ],
+    "consumedSlots": [
+     "0x17d4c0bbeb0163d8d56dea1cac753207fd007b9e5324d65c23928e6cc444e94b"
+    ]
+   }
+  },
+  {
+   "what": "same commitment again",
+   "commitment": "0x29c64f27f026e1fe9189c71ae2f4bd91c98535e992b5457a0118f0128f75fca3",
+   "noteAddressHash": "0x17d4c0bbeb0163d8d56dea1cac753207fd007b9e5324d65c23928e6cc444e94b",
+   "value": "10",
+   "after": {
+    "status": "FULFILLED",
+    "fulfilledByCommitments": [
+     "0x2074164765cb16ea80129e6a61b90cbd56f063726bcda1b1f3923d36518423ca",
+     "0x04b78cd5707629de3882795e3ca2337cf5d5a604a4f75938f41a4108d4dc8511",
+     "0x29c64f27f026e1fe9189c71ae2f4bd91c98535e992b5457a0118f0128f75fca3"
+    ],
+    "consumedSlots": [
+     "0x17d4c0bbeb0163d8d56dea1cac753207fd007b9e5324d65c23928e6cc444e94b"
+    ]
+   }
+  },
+  {
+   "what": "slot0 reused by another commitment",
+   "commitment": "0x04c439bfc1d89a6681d162c155769e8eb3ad4ee8b3bbdf6256f8c4cf1e62be34",
+   "noteAddressHash": "0x17d4c0bbeb0163d8d56dea1cac753207fd007b9e5324d65c23928e6cc444e94b",
+   "value": "7",
+   "after": {
+    "status": "FULFILLED",
+    "fulfilledByCommitments": [
+     "0x2074164765cb16ea80129e6a61b90cbd56f063726bcda1b1f3923d36518423ca",
+     "0x04b78cd5707629de3882795e3ca2337cf5d5a604a4f75938f41a4108d4dc8511",
+     "0x29c64f27f026e1fe9189c71ae2f4bd91c98535e992b5457a0118f0128f75fca3",
+     "0x04c439bfc1d89a6681d162c155769e8eb3ad4ee8b3bbdf6256f8c4cf1e62be34"
+    ],
+    "consumedSlots": [
+     "0x17d4c0bbeb0163d8d56dea1cac753207fd007b9e5324d65c23928e6cc444e94b"
+    ]
+   }
+  },
+  {
+   "what": "genuine slot1",
+   "commitment": "0x03adade9c5bb0896fc4e80963aa1ce395c4bd7f4386f9abb862359623becbd08",
+   "noteAddressHash": "0x2251af3e60925a60616d34554d14ceeaf34d3b62ee64544f3b8f9ad8e72f2ca0",
+   "value": "15",
+   "after": {
+    "status": "FULFILLED",
+    "fulfilledByCommitments": [
+     "0x2074164765cb16ea80129e6a61b90cbd56f063726bcda1b1f3923d36518423ca",
+     "0x04b78cd5707629de3882795e3ca2337cf5d5a604a4f75938f41a4108d4dc8511",
+     "0x29c64f27f026e1fe9189c71ae2f4bd91c98535e992b5457a0118f0128f75fca3",
+     "0x04c439bfc1d89a6681d162c155769e8eb3ad4ee8b3bbdf6256f8c4cf1e62be34",
+     "0x03adade9c5bb0896fc4e80963aa1ce395c4bd7f4386f9abb862359623becbd08"
+    ],
+    "consumedSlots": [
+     "0x17d4c0bbeb0163d8d56dea1cac753207fd007b9e5324d65c23928e6cc444e94b",
+     "0x2251af3e60925a60616d34554d14ceeaf34d3b62ee64544f3b8f9ad8e72f2ca0"
+    ]
+   }
+  },
+  {
+   "what": "archive",
+   "after": {
+    "status": "ARCHIVED",
+    "fulfilledByCommitments": [
+     "0x2074164765cb16ea80129e6a61b90cbd56f063726bcda1b1f3923d36518423ca",
+     "0x04b78cd5707629de3882795e3ca2337cf5d5a604a4f75938f41a4108d4dc8511",
+     "0x29c64f27f026e1fe9189c71ae2f4bd91c98535e992b5457a0118f0128f75fca3",
+     "0x04c439bfc1d89a6681d162c155769e8eb3ad4ee8b3bbdf6256f8c4cf1e62be34",
+     "0x03adade9c5bb0896fc4e80963aa1ce395c4bd7f4386f9abb862359623becbd08"
+    ],
+    "consumedSlots": [
+     "0x17d4c0bbeb0163d8d56dea1cac753207fd007b9e5324d65c23928e6cc444e94b",
+     "0x2251af3e60925a60616d34554d14ceeaf34d3b62ee64544f3b8f9ad8e72f2ca0"
+    ]
+   }
+  },
+  {
+   "what": "genuine slot3 after archive",
+   "commitment": "0x0525e1bff9ced7e20cc27536f50ad399d118ce833b644c71800894031c9b286a",
+   "noteAddressHash": "0x2306c22e9708ad52b14996f342a48e483b3322ecfe50b39a40bb0eacbd78d4cf",
+   "value": "4",
+   "after": {
+    "status": "ARCHIVED",
+    "fulfilledByCommitments": [
+     "0x2074164765cb16ea80129e6a61b90cbd56f063726bcda1b1f3923d36518423ca",
+     "0x04b78cd5707629de3882795e3ca2337cf5d5a604a4f75938f41a4108d4dc8511",
+     "0x29c64f27f026e1fe9189c71ae2f4bd91c98535e992b5457a0118f0128f75fca3",
+     "0x04c439bfc1d89a6681d162c155769e8eb3ad4ee8b3bbdf6256f8c4cf1e62be34",
+     "0x03adade9c5bb0896fc4e80963aa1ce395c4bd7f4386f9abb862359623becbd08",
+     "0x0525e1bff9ced7e20cc27536f50ad399d118ce833b644c71800894031c9b286a"
+    ],
+    "consumedSlots": [
+     "0x17d4c0bbeb0163d8d56dea1cac753207fd007b9e5324d65c23928e6cc444e94b",
+     "0x2251af3e60925a60616d34554d14ceeaf34d3b62ee64544f3b8f9ad8e72f2ca0",
+     "0x2306c22e9708ad52b14996f342a48e483b3322ecfe50b39a40bb0eacbd78d4cf"
+    ]
+   }
+  }
+ ],
+ "retire": [
+  {
+   "name": "before expiry",
+   "coveredThroughMs": 1797003599999,
+   "scanRetiredAt": null,
+   "scannable": true
+  },
+  {
+   "name": "at expiry",
+   "coveredThroughMs": 1797003600000,
+   "scanRetiredAt": null,
+   "scannable": true
+  },
+  {
+   "name": "at expiry + grace",
+   "coveredThroughMs": 1797090000000,
+   "scanRetiredAt": null,
+   "scannable": true
+  },
+  {
+   "name": "past expiry + grace",
+   "coveredThroughMs": 1797090000001,
+   "scanRetiredAt": "0x000000000000000000000000000000000000000000000000000001a26ae93c81",
+   "scannable": false
+  },
+  {
+   "name": "later scan keeps the first stamp",
+   "coveredThroughMs": 1797090000999,
+   "scanRetiredAt": "0x000000000000000000000000000000000000000000000000000001a26ae93c81",
+   "scannable": false
+  }
+ ],
+ "storedAfter": {
+  "paymentId": "0x091482e7e4284f59a01d6e679f87b9df2d98e2a34edeb0dcf7886410a704bcc4",
+  "noteAddressHashes": [
+   "0x16eb0f21a469dd86f6876f6a71d2613ef5ed60e86e714d26fd36cc3a9d62340b"
+  ],
+  "noteSecretsMap": [
+   [
+    "0x16eb0f21a469dd86f6876f6a71d2613ef5ed60e86e714d26fd36cc3a9d62340b",
+    "0x13191ec9116914f7d41fc98620f1c2caf59baa1efc37e52044be65633b3de7d4"
+   ]
+  ],
+  "amount": "0x00000000000000000000000000000000000000000000000000000000000f4240",
+  "tokenId": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
+  "tag": "0x27fc6892d6e28b5e3b172e2264f8d9f3221afb37713fb6ef575d417ae0480be3",
+  "paymentPubKey": "0xc0ca2e724320b68fe433125c7253a43980283c7173812179717812f2f9bece71",
+  "recipientAddress": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+  "status": "OPEN",
+  "createdAt": "0x000000000000000000000000000000000000000000000000000001a2658bf200",
+  "expiresAt": "0x000000000000000000000000000000000000000000000000000001a265c2e080",
+  "fulfilledByCommitments": [],
+  "consumedSlots": [],
+  "scanRetiredAt": "0x000000000000000000000000000000000000000000000000000001a26ae93c81"
+ }
+}

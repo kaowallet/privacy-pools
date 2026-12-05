@@ -1,0 +1,50 @@
+# Standalone (workspace-excluded) harness: deploys the Privacy Pools v2 stack (monorepo v1.0.2)
+# with CEREMONY-key verifiers on anvil, checks every vk constant is in the deployed verifier code,
+# and proves on-chain acceptance of crate-generated deposit, ragequit and transact_1x1 proofs.
+# Not built by `cargo test --workspace` (needs anvil + forge); run ./lifecycle.sh.
+# The flow-API scenarios (src/lifecycle/flow_api) also prove transact_1x2 and transact_2x1, whose
+# zkeys are not bundled: setup.sh fetches them once with `CircuitStore::download` (feature
+# `download`, sha-pinned) into .work/circuits; the lifecycle itself never downloads.
+# `cargo test` here runs the offline checks (fixtures only, no node).
+[package]
+name = "anvil-lifecycle-v2"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+# Its own workspace root, so it builds without being listed in the repo's `exclude`.
+[workspace]
+
+[dependencies]
+# deposit, ragequit and transact_1x1 are bundled; `download` installs the other shapes the
+# flow-API scenarios prove (transact_1x2, transact_2x1) into a CircuitStore directory (setup.sh only).
+privacy-pools = { path = "../../crates/privacy-pools", default-features = false, features = [
+    "onchain",
+    "keys-v2",
+    "partial-bundled-v2",
+    "download",
+    "parallel",
+] }
+alloy = { version = "2.0.1", default-features = false, features = [
+    "std",
+    "contract",
+    "rpc-types-eth",
+    "network",
+    "provider-http",
+    "reqwest-rustls-tls",
+    "signer-local",
+] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+hex = "0.4"
+rand = "0.8"
+# Fork mode only: bounded-parallel upstream reads (already in the tree through alloy), and
+# gunzip of `anvil_dumpState` (the fresh-fork check; pure-Rust backend).
+futures = "0.3"
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+
+[profile.release]
+debug = false

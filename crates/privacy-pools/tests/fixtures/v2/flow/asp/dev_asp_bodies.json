@@ -1,0 +1,10 @@
+{
+ "source": "raw response bodies of read-only GETs to the dev ASP https://api-dev.0xbow.io on 2026-11-11 (spec4/asp-http/*.json; asp.md \u00a73.2). statusApproved/statusUnknown: /labels/{x}/status for a served label hash and for 1 (the queried values were not recorded).",
+ "bodies": {
+  "publicKey": "{\"publicKey\":\"0x18656ba6d7862cb11d995afe20bf8761edee05ec28aa29bfbcf31ebd19dede71\"}",
+  "root": "{\"root\":\"17487514550067157293656329672022830043945803744856628088503653484412345835037\"}",
+  "statusApproved": "{\"status\":\"approved\"}",
+  "statusUnknown": "{\"status\":\"unknown\"}",
+  "health404": "{\"message\":\"Cannot GET /health\",\"error\":\"Not Found\",\"statusCode\":404}"
+ }
+}

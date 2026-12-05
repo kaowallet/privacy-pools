@@ -1,0 +1,847 @@
+{
+ "source": "spec4/vectors/flows_vectors.json (generator spec4/scripts/flows_vectors.ts, REAL SDK session flows with mocked I/O): the planner-visible fields of every result (single transacts and batch items) and the errors",
+ "sdk": "@0xbow/privacy-pools-v2-sdk@1.0.2",
+ "owner": "0x1111111111111111111111111111111111111111",
+ "bob": "0x2222222222222222222222222222222222222222",
+ "dest": "0x3333333333333333333333333333333333333333",
+ "relay": "0x7430cc030d7eb8C83E76cD983996982C8C054204",
+ "relayerEoa": "0x4Ba5fF376865b370790A56276C63e7984DCFf1f7",
+ "notes": {
+  "a1": {
+   "label": "0x0000000000000000000000000000000000000000000000000000000000001aaa",
+   "value": "0x64",
+   "commitment": "0x2f118c217bbb9cba0cde5e6f0b8295189f7faba5097409deca2069efff5eb3c5"
+  },
+  "a2": {
+   "label": "0x0000000000000000000000000000000000000000000000000000000000001aaa",
+   "value": "0x32",
+   "commitment": "0x1ca44871c9aef9d1df86a4c4251aa9fb5892738b4c543117762a409e2551e744"
+  },
+  "b1": {
+   "label": "0x0000000000000000000000000000000000000000000000000000000000002bbb",
+   "value": "0x46",
+   "commitment": "0x032dcae76e244edc06b6932dd8b3673b47be9e04d441c92f2b60122a5500e139"
+  },
+  "c0": {
+   "label": "0x0000000000000000000000000000000000000000000000000000000000002bbb",
+   "value": "0x0",
+   "commitment": "0x23d017d5e8c647ca5984294728ab8ef82e8565cb5bb49bee01430857771efd72"
+  }
+ },
+ "results": [
+  {
+   "case": "W1 self-submit withdraw 60 of a1(100,L1); processorAddress=owner, other params default",
+   "shape": "1x1",
+   "amountOut": "0x000000000000000000000000000000000000000000000000000000000000003c",
+   "tokenIdOut": "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE",
+   "changeNotes": [
+    {
+     "value": "0x0000000000000000000000000000000000000000000000000000000000000028",
+     "label": "0x0000000000000000000000000000000000000000000000000000000000001aaa",
+     "nah": "0x088237899ec9a3c19b5f95ac0ddb194c5dd5665950d5e723817af3129b5d1dd5",
+     "isOwned": true
+    }
+   ],
+   "recipientNotes": [],
+   "processor": "0x1111111111111111111111111111111111111111",
+   "transactParamsData": "0x0000000000000000000000001111111111111111111111111111111111111111000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+   "payoutRouting": {
+    "recipient": "0x1111111111111111111111111111111111111111",
+    "feeRecipient": "0x0000000000000000000000000000000000000000",
+    "feeAmount": "0",
+    "nativeGas": "0"
+   },
+   "noteData": [
+    {
+     "hint": "0x135d79601eaccf695fb7b69e49a7fef6b0219c24196ef251ecde6198cb1083bf",
+     "dataLen": 196
+    }
+   ],
+   "deferSimulation": false
+  },
+  {
+   "case": "W1b prepareWithdraw full a1 to DEST with defaults (processor defaults to 0x0)",
+   "shape": "1x1",
+   "amountOut": "0x0000000000000000000000000000000000000000000000000000000000000064",
+   "tokenIdOut": "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE",
+   "changeNotes": [
+    {
+     "value": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "label": "0x0000000000000000000000000000000000000000000000000000000000001aaa",
+     "nah": "0x01b4023cb12bda67a256b8ab136fdeee99cb52d423fb0077a9388389531d6b00",
+     "isOwned": true
+    }
+   ],
+   "recipientNotes": [],
+   "processor": "0x0000000000000000000000000000000000000000",
+   "transactParamsData": "0x0000000000000000000000003333333333333333333333333333333333333333000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+   "payoutRouting": {
+    "recipient": "0x3333333333333333333333333333333333333333",
+    "feeRecipient": "0x0000000000000000000000000000000000000000",
+    "feeAmount": "0",
+    "nativeGas": "0"
+   },
+   "noteData": [
+    {
+     "hint": "0xe051244c31ddd71f00a9419a27034b89b9c63be5bb728b56b85d9d221cdc6eb8",
+     "dataLen": 196
+    }
+   ],
+   "deferSimulation": false
+  },
+  {
+   "case": "W2 prepareTransact inputs [a1(100,L1), b1(70,L2)] amount 150 fee 10 amountOut 160",
+   "shape": "2x2",
+   "amountOut": "0xa0",
+   "tokenIdOut": "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE",
+   "changeNotes": [
+    {
+     "value": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "label": "0x0000000000000000000000000000000000000000000000000000000000001aaa",
+     "nah": "0x20972e5543f697e016708558b6d10896b0313d55ddb9a5688fc9df0e9ae06000",
+     "isOwned": true
+    },
+    {
+     "value": "0x000000000000000000000000000000000000000000000000000000000000000a",
+     "label": "0x0000000000000000000000000000000000000000000000000000000000002bbb",
+     "nah": "0x0f8f11e52ce93aa7bd379d4203f45e8db599b790c07cd66426b56d0d16252e1b",
+     "isOwned": true
+    }
+   ],
+   "recipientNotes": [],
+   "processor": "0x7430cc030d7eb8C83E76cD983996982C8C054204",
+   "transactParamsData": "0x00000000000000000000000033333333333333333333333333333333333333330000000000000000000000007430cc030d7eb8c83e76cd983996982c8c054204000000000000000000000000000000000000000000000000000000000000000a0000000000000000000000000000000000000000000000000000000000000000",
+   "payoutRouting": {
+    "recipient": "0x3333333333333333333333333333333333333333",
+    "feeRecipient": "0x7430cc030d7eb8C83E76cD983996982C8C054204",
+    "feeAmount": "10",
+    "nativeGas": "0"
+   },
+   "noteData": [
+    {
+     "hint": "0xb4400b967f0b2110de469c336b8f5883246b7286b535b3c008e654a27e18a1b2",
+     "dataLen": 196
+    },
+    {
+     "hint": "0x56eeb2677b13d00b2beef3c14160794eccd32b9f59320e7665e66b38609f1f85",
+     "dataLen": 196
+    }
+   ],
+   "deferSimulation": false
+  },
+  {
+   "case": "W3 prepareTransact inputs [b1(70,L2), a1(100,L1), a2(50,L1)] amount 100 fee 0",
+   "shape": "3x2",
+   "amountOut": "0x64",
+   "tokenIdOut": "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE",
+   "changeNotes": [
+    {
+     "value": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "label": "0x0000000000000000000000000000000000000000000000000000000000002bbb",
+     "nah": "0x1a12c7d8649913cca4acd9bc9575b8cc9cd80e62e7741aae695bfec1ee9f436a",
+     "isOwned": true
+    },
+    {
+     "value": "0x0000000000000000000000000000000000000000000000000000000000000078",
+     "label": "0x0000000000000000000000000000000000000000000000000000000000001aaa",
+     "nah": "0x256b93562cad633ff29ad8a1679ebad153551fd243c5db58df77a3826a60d92b",
+     "isOwned": true
+    }
+   ],
+   "recipientNotes": [],
+   "processor": "0x7430cc030d7eb8C83E76cD983996982C8C054204",
+   "transactParamsData": "0x00000000000000000000000033333333333333333333333333333333333333330000000000000000000000007430cc030d7eb8c83e76cd983996982c8c05420400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+   "payoutRouting": {
+    "recipient": "0x3333333333333333333333333333333333333333",
+    "feeRecipient": "0x7430cc030d7eb8C83E76cD983996982C8C054204",
+    "feeAmount": "0",
+    "nativeGas": "0"
+   },
+   "noteData": [
+    {
+     "hint": "0xdafede9ce1cdab89584f587349251f9ed4a7c8a1a8fe3453885c355fa3492064",
+     "dataLen": 196
+    },
+    {
+     "hint": "0xc859482583786771c07ae680168e48a5d7c3cd208391f5af252a8484dbe02fd1",
+     "dataLen": 196
+    }
+   ],
+   "deferSimulation": false
+  },
+  {
+   "case": "R1 relayWithdraw 60 to DEST, fee 7 (valid quote)",
+   "shape": "1x1",
+   "amountOut": "0x0000000000000000000000000000000000000000000000000000000000000043",
+   "tokenIdOut": "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE",
+   "changeNotes": [
+    {
+     "value": "0x0000000000000000000000000000000000000000000000000000000000000021",
+     "label": "0x0000000000000000000000000000000000000000000000000000000000001aaa",
+     "nah": "0x0e1a95f0c2958db673b8fc8ea360f33e8058f9e25f7da7ab07f9b6dc2058fb23",
+     "isOwned": true
+    }
+   ],
+   "recipientNotes": [],
+   "processor": "0x7430cc030d7eb8C83E76cD983996982C8C054204",
+   "transactParamsData": "0x00000000000000000000000033333333333333333333333333333333333333330000000000000000000000004ba5ff376865b370790a56276c63e7984dcff1f700000000000000000000000000000000000000000000000000000000000000070000000000000000000000000000000000000000000000000000000000000000",
+   "payoutRouting": {
+    "recipient": "0x3333333333333333333333333333333333333333",
+    "feeRecipient": "0x4Ba5fF376865b370790A56276C63e7984DCFf1f7",
+    "feeAmount": "7",
+    "nativeGas": "0"
+   },
+   "noteData": [
+    {
+     "hint": "0x4a991fb962c9a678e9dcdf415b7de394218ba5e4adcfa4aacfe260faf6d369d4",
+     "dataLen": 196
+    }
+   ],
+   "deferSimulation": true,
+   "pendingKeystoreRegistration": false,
+   "relayerRequest": {
+    "op": "relayWithdrawal",
+    "body": {
+     "signedFeeCommitment": {
+      "data": "0x00000000000000000000000033333333333333333333333333333333333333330000000000000000000000004ba5ff376865b370790a56276c63e7984dcff1f700000000000000000000000000000000000000000000000000000000000000070000000000000000000000000000000000000000000000000000000000000000",
+      "asset": "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE",
+      "expiration": 1794409375560,
+      "feeAmount": "7",
+      "signedRelayerCommitment": "0x1234",
+      "recipient": "0x3333333333333333333333333333333333333333",
+      "amountSent": "67",
+      "amountReceived": "60",
+      "extraGas": false
+     },
+     "inputNullifierNumber": 1,
+     "outputCommitmentNumber": 1,
+     "noteDataCount": 1
+    }
+   }
+  },
+  {
+   "case": "R11 quote with feeRecipient=BOB (not checked by SDK guard)",
+   "shape": "1x1",
+   "amountOut": "0x0000000000000000000000000000000000000000000000000000000000000043",
+   "tokenIdOut": "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE",
+   "changeNotes": [
+    {
+     "value": "0x0000000000000000000000000000000000000000000000000000000000000021",
+     "label": "0x0000000000000000000000000000000000000000000000000000000000001aaa",
+     "nah": "0x1d81cfcffce5c9a92d0f9d406097665cb7e5e2fc5a0a8cf3a6d5fd7c4cd42b26",
+     "isOwned": true
+    }
+   ],
+   "recipientNotes": [],
+   "processor": "0x7430cc030d7eb8C83E76cD983996982C8C054204",
+   "transactParamsData": "0x0000000000000000000000003333333333333333333333333333333333333333000000000000000000000000222222222222222222222222222222222222222200000000000000000000000000000000000000000000000000000000000000070000000000000000000000000000000000000000000000000000000000000000",
+   "payoutRouting": {
+    "recipient": "0x3333333333333333333333333333333333333333",
+    "feeRecipient": "0x2222222222222222222222222222222222222222",
+    "feeAmount": "7",
+    "nativeGas": "0"
+   },
+   "noteData": [
+    {
+     "hint": "0x4f0a81e9693ce70df4e8cd12b7888461fa47531a95ec7951b73716143ef4fc80",
+     "dataLen": 196
+    }
+   ],
+   "deferSimulation": true,
+   "pendingKeystoreRegistration": false,
+   "relayerRequest": {
+    "op": "relayWithdrawal",
+    "body": {
+     "signedFeeCommitment": {
+      "data": "0x0000000000000000000000003333333333333333333333333333333333333333000000000000000000000000222222222222222222222222222222222222222200000000000000000000000000000000000000000000000000000000000000070000000000000000000000000000000000000000000000000000000000000000",
+      "asset": "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE",
+      "expiration": 1794409375560,
+      "feeAmount": "7",
+      "signedRelayerCommitment": "0x1234",
+      "recipient": "0x3333333333333333333333333333333333333333",
+      "amountSent": "67",
+      "amountReceived": "60",
+      "extraGas": false
+     },
+     "inputNullifierNumber": 1,
+     "outputCommitmentNumber": 1,
+     "noteDataCount": 1
+    }
+   }
+  },
+  {
+   "case": "W4 prepareWithdraw with 2 relayers configured",
+   "shape": "1x1",
+   "amountOut": "0x000000000000000000000000000000000000000000000000000000000000003c",
+   "tokenIdOut": "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE",
+   "changeNotes": [
+    {
+     "value": "0x0000000000000000000000000000000000000000000000000000000000000028",
+     "label": "0x0000000000000000000000000000000000000000000000000000000000001aaa",
+     "nah": "0x24c8b829a2362de52f30c9d488dcee24b4c0fc07c8600e7c8640f2e3bf64d429",
+     "isOwned": true
+    }
+   ],
+   "recipientNotes": [],
+   "processor": "0x1111111111111111111111111111111111111111",
+   "transactParamsData": "0x0000000000000000000000003333333333333333333333333333333333333333000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+   "payoutRouting": {
+    "recipient": "0x3333333333333333333333333333333333333333",
+    "feeRecipient": "0x0000000000000000000000000000000000000000",
+    "feeAmount": "0",
+    "nativeGas": "0"
+   },
+   "noteData": [
+    {
+     "hint": "0xb8c42de985f4009b51d148d710e3c0194f6206833d356c645d74b3907e966dd6",
+     "dataLen": 196
+    }
+   ],
+   "deferSimulation": false,
+   "quoteRequests": [
+    {
+     "op": "getWithdrawalQuote",
+     "relayer": "r1",
+     "params": {
+      "asset": "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE",
+      "commit": true,
+      "recipient": "0x3333333333333333333333333333333333333333",
+      "extraGas": false,
+      "amount": "60"
+     }
+    },
+    {
+     "op": "getWithdrawalQuote",
+     "relayer": "r2",
+     "params": {
+      "asset": "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE",
+      "commit": true,
+      "recipient": "0x3333333333333333333333333333333333333333",
+      "extraGas": false,
+      "amount": "60"
+     }
+    }
+   ],
+   "relayerOptions": 2
+  },
+  {
+   "case": "T1 self-submit transfer 30 of a1(100,L1) to BOB (registered viewing key); defaults",
+   "shape": "1x2",
+   "amountOut": "0x0",
+   "tokenIdOut": "0x0000000000000000000000000000000000000000",
+   "changeNotes": [
+    {
+     "value": "0x0000000000000000000000000000000000000000000000000000000000000046",
+     "label": "0x0000000000000000000000000000000000000000000000000000000000001aaa",
+     "nah": "0x1e3f0130de7b8749f6f4a2e3ca9ab95198827431b224baf53accdee03d506b50",
+     "isOwned": true
+    }
+   ],
+   "recipientNotes": [
+    {
+     "value": "0x000000000000000000000000000000000000000000000000000000000000001e",
+     "label": "0x0000000000000000000000000000000000000000000000000000000000001aaa",
+     "nah": "0x2bc07189f794b3b17f0c79ca440006a97e5c58a1da1b6689b851b2ef3337db4a",
+     "isOwned": false
+    }
+   ],
+   "processor": "0x1111111111111111111111111111111111111111",
+   "transactParamsData": "0x0000000000000000000000001111111111111111111111111111111111111111000000000000000000000000111111111111111111111111111111111111111100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+   "payoutRouting": {
+    "recipient": "0x1111111111111111111111111111111111111111",
+    "feeRecipient": "0x1111111111111111111111111111111111111111",
+    "feeAmount": "0",
+    "nativeGas": "0"
+   },
+   "noteData": [
+    {
+     "hint": "0x1da05887f528522a459766947f7973d91bf29945f41f59f7da5638e09ab6bf18",
+     "dataLen": 196
+    },
+    {
+     "hint": "0x87703a6ea5a97bd962ee96a8cbbd68ea801e243cf7cdd8177f5527f44ca77169",
+     "dataLen": 196
+    }
+   ],
+   "deferSimulation": false,
+   "recipientNoteAddressHashCheck": [
+    true
+   ],
+   "recipientNoteSecrets": [
+    "0x00000000000000000000000000000000000000000000000000000000000007d1"
+   ]
+  },
+  {
+   "case": "T2 self-submit transfer 150 from [a1(100,L1), b1(70,L2)] to BOB",
+   "shape": "2x4",
+   "amountOut": "0x0",
+   "tokenIdOut": "0x0000000000000000000000000000000000000000",
+   "changeNotes": [
+    {
+     "value": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "label": "0x0000000000000000000000000000000000000000000000000000000000001aaa",
+     "nah": "0x2b7e6a516de553ce83838563f87d32d622513866169d073448228d38d28b5f35",
+     "isOwned": true
+    },
+    {
+     "value": "0x0000000000000000000000000000000000000000000000000000000000000014",
+     "label": "0x0000000000000000000000000000000000000000000000000000000000002bbb",
+     "nah": "0x1cdcc085ca6b999fcf0e585eea7dcdb5cc75cad31e48be24fa80bd224e436ed5",
+     "isOwned": true
+    }
+   ],
+   "recipientNotes": [
+    {
+     "value": "0x0000000000000000000000000000000000000000000000000000000000000064",
+     "label": "0x0000000000000000000000000000000000000000000000000000000000001aaa",
+     "nah": "0x2bc152dd6e9e295a9fb70af3d567052812c767b979c7ef14259ab7065ec1bcd7",
+     "isOwned": false
+    },
+    {
+     "value": "0x0000000000000000000000000000000000000000000000000000000000000032",
+     "label": "0x0000000000000000000000000000000000000000000000000000000000002bbb",
+     "nah": "0x28438c48a650ff5e3b16633528640e0a2851e98627d6259ed3e651932354d62f",
+     "isOwned": false
+    }
+   ],
+   "processor": "0x1111111111111111111111111111111111111111",
+   "transactParamsData": "0x0000000000000000000000001111111111111111111111111111111111111111000000000000000000000000111111111111111111111111111111111111111100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+   "payoutRouting": {
+    "recipient": "0x1111111111111111111111111111111111111111",
+    "feeRecipient": "0x1111111111111111111111111111111111111111",
+    "feeAmount": "0",
+    "nativeGas": "0"
+   },
+   "noteData": [
+    {
+     "hint": "0xedaccacf9950a2f130d2897b4cbcce9ce0f188ca75f323618a7a84c1e8bc6ce1",
+     "dataLen": 196
+    },
+    {
+     "hint": "0xe7101f5bcfd57bb1f7a9a797f1de7475dff8577aaa3e98e482cfbe8a1558d73b",
+     "dataLen": 196
+    },
+    {
+     "hint": "0x40dfc9baa6003558346b9bb252f31250967d66de71131da164a12e8ca8cc0011",
+     "dataLen": 196
+    },
+    {
+     "hint": "0x2c8c43c948e8df20ca7cd53c721016dab72be08b478f1f7899937a3d24648cf8",
+     "dataLen": 196
+    }
+   ],
+   "deferSimulation": false
+  },
+  {
+   "case": "T4 transfer 30 to unregistered DEST with allowOutOfBandFallback (no recipient NoteData)",
+   "shape": "1x2",
+   "amountOut": "0x0",
+   "tokenIdOut": "0x0000000000000000000000000000000000000000",
+   "changeNotes": [
+    {
+     "value": "0x0000000000000000000000000000000000000000000000000000000000000046",
+     "label": "0x0000000000000000000000000000000000000000000000000000000000001aaa",
+     "nah": "0x0c994136ec4d80f9887b34f12b5795ee65ba6d1079888acacdb0a3623dd949bc",
+     "isOwned": true
+    }
+   ],
+   "recipientNotes": [
+    {
+     "value": "0x000000000000000000000000000000000000000000000000000000000000001e",
+     "label": "0x0000000000000000000000000000000000000000000000000000000000001aaa",
+     "nah": "0x0261e3b5cdfca6b153d07936b53a75170557ccf3a7091ca96233b00665ddf979",
+     "isOwned": false
+    }
+   ],
+   "processor": "0x1111111111111111111111111111111111111111",
+   "transactParamsData": "0x0000000000000000000000001111111111111111111111111111111111111111000000000000000000000000111111111111111111111111111111111111111100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+   "payoutRouting": {
+    "recipient": "0x1111111111111111111111111111111111111111",
+    "feeRecipient": "0x1111111111111111111111111111111111111111",
+    "feeAmount": "0",
+    "nativeGas": "0"
+   },
+   "noteData": [
+    {
+     "hint": "0x3786051b9af38188928f059a1d2805381c8665e0274f20d703efa9490e21f16c",
+     "dataLen": 196
+    }
+   ],
+   "deferSimulation": false
+  },
+  {
+   "case": "T6 transfer 30 from [a1(100,L1), b1(70,L2)] to BOB (amount exhausted in first label)",
+   "shape": "2x3",
+   "amountOut": "0x0",
+   "tokenIdOut": "0x0000000000000000000000000000000000000000",
+   "changeNotes": [
+    {
+     "value": "0x0000000000000000000000000000000000000000000000000000000000000046",
+     "label": "0x0000000000000000000000000000000000000000000000000000000000001aaa",
+     "nah": "0x057b81ef02ab3a4f9a31c848ff84273a000f79cb5092fbd8fdad833d783bb4a4",
+     "isOwned": true
+    },
+    {
+     "value": "0x0000000000000000000000000000000000000000000000000000000000000046",
+     "label": "0x0000000000000000000000000000000000000000000000000000000000002bbb",
+     "nah": "0x14d0ee3f0060daed56dfa4f33d31e9ff4df795dc7cd81bf3cbc173872ffd3fa7",
+     "isOwned": true
+    }
+   ],
+   "recipientNotes": [
+    {
+     "value": "0x000000000000000000000000000000000000000000000000000000000000001e",
+     "label": "0x0000000000000000000000000000000000000000000000000000000000001aaa",
+     "nah": "0x1cab1316821f70d4e6b9b233a60e18995976e1224c9297302b089ce4f2459b3e",
+     "isOwned": false
+    }
+   ],
+   "processor": "0x1111111111111111111111111111111111111111",
+   "transactParamsData": "0x0000000000000000000000001111111111111111111111111111111111111111000000000000000000000000111111111111111111111111111111111111111100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+   "payoutRouting": {
+    "recipient": "0x1111111111111111111111111111111111111111",
+    "feeRecipient": "0x1111111111111111111111111111111111111111",
+    "feeAmount": "0",
+    "nativeGas": "0"
+   },
+   "noteData": [
+    {
+     "hint": "0x2147f8a24657417942ade6ce15c8d76053f1c7dd6777a2e9de20c93cc488b840",
+     "dataLen": 196
+    },
+    {
+     "hint": "0x78179ee9e99529b33087ef9a86cdb1ec614351796a07d832ac89a14f6d2eed04",
+     "dataLen": 196
+    },
+    {
+     "hint": "0xc88b3bd698dc9d37320ee261890a28ec41a6e6e6200ae16f0e1914a3f0d674ca",
+     "dataLen": 196
+    }
+   ],
+   "deferSimulation": false
+  },
+  {
+   "case": "T7 fulfill payment request (30, 2 slots) from a1",
+   "shape": "1x2",
+   "amountOut": "0x0",
+   "tokenIdOut": "0x0000000000000000000000000000000000000000",
+   "changeNotes": [
+    {
+     "value": "0x0000000000000000000000000000000000000000000000000000000000000046",
+     "label": "0x0000000000000000000000000000000000000000000000000000000000001aaa",
+     "nah": "0x2ed0686003e8830afb16745ba061126f8abb320829a1d953053a5d410b3129ef",
+     "isOwned": true
+    }
+   ],
+   "recipientNotes": [
+    {
+     "value": "0x000000000000000000000000000000000000000000000000000000000000001e",
+     "label": "0x0000000000000000000000000000000000000000000000000000000000001aaa",
+     "nah": "0x1aa8d3bb90e8d27981331ccbd53d2c6d5113e2502038ee088fda5c4f0053f1eb",
+     "isOwned": false
+    }
+   ],
+   "processor": "0x1111111111111111111111111111111111111111",
+   "transactParamsData": "0x0000000000000000000000001111111111111111111111111111111111111111000000000000000000000000111111111111111111111111111111111111111100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+   "payoutRouting": {
+    "recipient": "0x1111111111111111111111111111111111111111",
+    "feeRecipient": "0x1111111111111111111111111111111111111111",
+    "feeAmount": "0",
+    "nativeGas": "0"
+   },
+   "noteData": [
+    {
+     "hint": "0x39723fa7161069d639913306e5514c6d9bc5d712a7b238937376c1017ace8bf5",
+     "dataLen": 196
+    },
+    {
+     "hint": "0x142a99f9ccd79627d29776d3d9f7a641bfbce304a011b0a78ee73d74d0846d4b",
+     "dataLen": 196
+    }
+   ],
+   "deferSimulation": false,
+   "paymentRequest": {
+    "paymentId": "0x0000000000000000000000000000000000000000000000000000000000001092",
+    "noteAddressHashes": [
+     "0x1aa8d3bb90e8d27981331ccbd53d2c6d5113e2502038ee088fda5c4f0053f1eb",
+     "0x2d0b239c90a7128f02c65a4c3115e2358cce909f1bc301bece27416633d57f7c"
+    ],
+    "amount": "0x1e",
+    "tokenId": "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE",
+    "tag": "0x142a99f9ccd79627d29776d3d9f7a641bfbce304a011b0a78ee73d74d0846d4b",
+    "paymentPubKey": "0xb97ea3e6ab4c8ab4420090aa32fdc1a1bfa4089d404fe41a520b1d3147770661",
+    "expiresAt": "0x1a1cb574113"
+   }
+  },
+  {
+   "case": "T5 relayTransfer 30 of a1 to BOB, relayer fee 9",
+   "shape": "1x2",
+   "amountOut": "0x0000000000000000000000000000000000000000000000000000000000000009",
+   "tokenIdOut": "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE",
+   "changeNotes": [
+    {
+     "value": "0x000000000000000000000000000000000000000000000000000000000000003d",
+     "label": "0x0000000000000000000000000000000000000000000000000000000000001aaa",
+     "nah": "0x06e37c19c1305edd8e01dfe17cba27885c8b9f73f157843cdd949172352a334a",
+     "isOwned": true
+    }
+   ],
+   "recipientNotes": [
+    {
+     "value": "0x000000000000000000000000000000000000000000000000000000000000001e",
+     "label": "0x0000000000000000000000000000000000000000000000000000000000001aaa",
+     "nah": "0x0c4fc0265dfea8655078ab358491c6c5899703427a3845807ffecb8dd7570d35",
+     "isOwned": false
+    }
+   ],
+   "processor": "0x4Ba5fF376865b370790A56276C63e7984DCFf1f7",
+   "transactParamsData": "0x0000000000000000000000004ba5ff376865b370790a56276c63e7984dcff1f70000000000000000000000004ba5ff376865b370790a56276c63e7984dcff1f700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+   "payoutRouting": {
+    "recipient": "0x4Ba5fF376865b370790A56276C63e7984DCFf1f7",
+    "feeRecipient": "0x4Ba5fF376865b370790A56276C63e7984DCFf1f7",
+    "feeAmount": "0",
+    "nativeGas": "0"
+   },
+   "noteData": [
+    {
+     "hint": "0x745ce546529eb5c22498dbfe64417521d96cde3d633a3bdff314cf709bf35d0c",
+     "dataLen": 196
+    },
+    {
+     "hint": "0x2a04b6a4031c61779801b09cb1d02a43a39970fd823ed967f63550d6ed9d1914",
+     "dataLen": 196
+    }
+   ],
+   "deferSimulation": false,
+   "relayerRequest": {
+    "op": "relayTransfer",
+    "body": {
+     "inputNullifierNumber": 1,
+     "outputCommitmentNumber": 2,
+     "noteDataCount": 2
+    }
+   }
+  },
+  {
+   "case": "B0 selectNotesForFullWithdraw(a1,a2,b1,c0[value 0])",
+   "groups": [
+    {
+     "label": "0x0000000000000000000000000000000000000000000000000000000000001aaa",
+     "inputCommitments": [
+      "0x1ca44871c9aef9d1df86a4c4251aa9fb5892738b4c543117762a409e2551e744",
+      "0x2f118c217bbb9cba0cde5e6f0b8295189f7faba5097409deca2069efff5eb3c5"
+     ],
+     "amountOut": "0x96"
+    },
+    {
+     "label": "0x0000000000000000000000000000000000000000000000000000000000002bbb",
+     "inputCommitments": [
+      "0x032dcae76e244edc06b6932dd8b3673b47be9e04d441c92f2b60122a5500e139"
+     ],
+     "amountOut": "0x46"
+    }
+   ]
+  },
+  {
+   "case": "B1 relayed batch (relayCost 3, feeBps 100) to DEST",
+   "itemFees": [
+    "4",
+    "3"
+   ],
+   "items": [
+    {
+     "case": "item",
+     "shape": "2x1",
+     "amountOut": "0x0000000000000000000000000000000000000000000000000000000000000096",
+     "tokenIdOut": "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE",
+     "changeNotes": [
+      {
+       "value": "0x0000000000000000000000000000000000000000000000000000000000000000",
+       "label": "0x0000000000000000000000000000000000000000000000000000000000001aaa",
+       "nah": "0x1002f63532caadd03bea303868106d113e777e5338435ed444f4a7eee9a33048",
+       "isOwned": true
+      }
+     ],
+     "recipientNotes": [],
+     "processor": "0x7430cc030d7eb8C83E76cD983996982C8C054204",
+     "transactParamsData": "0x00000000000000000000000033333333333333333333333333333333333333330000000000000000000000004ba5ff376865b370790a56276c63e7984dcff1f700000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000",
+     "payoutRouting": {
+      "recipient": "0x3333333333333333333333333333333333333333",
+      "feeRecipient": "0x4Ba5fF376865b370790A56276C63e7984DCFf1f7",
+      "feeAmount": "4",
+      "nativeGas": "0"
+     },
+     "noteData": [
+      {
+       "hint": "0x33a1c8c7d13d59708d401e78865465cbc9278e88064808f39083ef67ce1a6817",
+       "dataLen": 196
+      }
+     ],
+     "deferSimulation": false
+    },
+    {
+     "case": "item",
+     "shape": "1x1",
+     "amountOut": "0x0000000000000000000000000000000000000000000000000000000000000046",
+     "tokenIdOut": "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE",
+     "changeNotes": [
+      {
+       "value": "0x0000000000000000000000000000000000000000000000000000000000000000",
+       "label": "0x0000000000000000000000000000000000000000000000000000000000002bbb",
+       "nah": "0x12c17c6e9f78011205c4d0793061b787295ef269a93951379acb6bab192e628c",
+       "isOwned": true
+      }
+     ],
+     "recipientNotes": [],
+     "processor": "0x7430cc030d7eb8C83E76cD983996982C8C054204",
+     "transactParamsData": "0x00000000000000000000000033333333333333333333333333333333333333330000000000000000000000004ba5ff376865b370790a56276c63e7984dcff1f700000000000000000000000000000000000000000000000000000000000000030000000000000000000000000000000000000000000000000000000000000000",
+     "payoutRouting": {
+      "recipient": "0x3333333333333333333333333333333333333333",
+      "feeRecipient": "0x4Ba5fF376865b370790A56276C63e7984DCFf1f7",
+      "feeAmount": "3",
+      "nativeGas": "0"
+     },
+     "noteData": [
+      {
+       "hint": "0x19ca67f72c8fba449ab076c4ef6ae0eac1c4d4b23e50101b7b29d5e85ee62033",
+       "dataLen": 196
+      }
+     ],
+     "deferSimulation": false
+    }
+   ]
+  },
+  {
+   "case": "B4 self-submit batch (no relayer) to DEST via relay contract",
+   "items": [
+    {
+     "case": "item",
+     "shape": "2x1",
+     "amountOut": "0x0000000000000000000000000000000000000000000000000000000000000096",
+     "tokenIdOut": "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE",
+     "changeNotes": [
+      {
+       "value": "0x0000000000000000000000000000000000000000000000000000000000000000",
+       "label": "0x0000000000000000000000000000000000000000000000000000000000001aaa",
+       "nah": "0x289b81258aacfac3be8d3366e888c399f096881c2a4edc9a9035829058eea01b",
+       "isOwned": true
+      }
+     ],
+     "recipientNotes": [],
+     "processor": "0x7430cc030d7eb8C83E76cD983996982C8C054204",
+     "transactParamsData": "0x0000000000000000000000003333333333333333333333333333333333333333000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+     "payoutRouting": {
+      "recipient": "0x3333333333333333333333333333333333333333",
+      "feeRecipient": "0x0000000000000000000000000000000000000000",
+      "feeAmount": "0",
+      "nativeGas": "0"
+     },
+     "noteData": [
+      {
+       "hint": "0x621ae5d73cc2cf577ab579ce07c25e1dfbbbd79279288fc6382facaf4a69bd02",
+       "dataLen": 196
+      }
+     ],
+     "deferSimulation": false
+    },
+    {
+     "case": "item",
+     "shape": "1x1",
+     "amountOut": "0x0000000000000000000000000000000000000000000000000000000000000046",
+     "tokenIdOut": "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE",
+     "changeNotes": [
+      {
+       "value": "0x0000000000000000000000000000000000000000000000000000000000000000",
+       "label": "0x0000000000000000000000000000000000000000000000000000000000002bbb",
+       "nah": "0x11464d8378df09b3d854e34b572c31f51c2755fb69f2628a09d9f02e9ddffb12",
+       "isOwned": true
+      }
+     ],
+     "recipientNotes": [],
+     "processor": "0x7430cc030d7eb8C83E76cD983996982C8C054204",
+     "transactParamsData": "0x0000000000000000000000003333333333333333333333333333333333333333000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+     "payoutRouting": {
+      "recipient": "0x3333333333333333333333333333333333333333",
+      "feeRecipient": "0x0000000000000000000000000000000000000000",
+      "feeAmount": "0",
+      "nativeGas": "0"
+     },
+     "noteData": [
+      {
+       "hint": "0x81f81ffb71c74dbca8e7f1e02960d000ff34a57324ab2661adc49be4735de550",
+       "dataLen": 196
+      }
+     ],
+     "deferSimulation": false
+    }
+   ]
+  }
+ ],
+ "errors": [
+  {
+   "case": "R2 quote routing.recipient != caller recipient",
+   "error": "InvalidTransactParams",
+   "message": "Invalid transact params: Relayer feeCommitment recipient 0x2222222222222222222222222222222222222222 does not match caller recipient 0x3333333333333333333333333333333333333333"
+  },
+  {
+   "case": "R3 routing.feeAmount (8) != quote.feeAmount (7)",
+   "error": "InvalidTransactParams",
+   "message": "Invalid transact params: Relayer feeCommitment feeAmount 8 does not match quote.feeAmount 7"
+  },
+  {
+   "case": "R4 amountSent != amount + fee (inflated by 5)",
+   "error": "InvalidTransactParams",
+   "message": "Invalid transact params: Relayer quote.amountSent 72 does not match caller amount + quote.feeAmount 67"
+  },
+  {
+   "case": "R5 feeCommitment.asset != tokenId",
+   "error": "InvalidTransactParams",
+   "message": "Invalid transact params: feeCommitment.asset 0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238 does not match withdraw tokenId 0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE"
+  },
+  {
+   "case": "R6 nativeGas>0 but extraGas not requested",
+   "error": "InvalidTransactParams",
+   "message": "Invalid transact params: Relayer feeCommitment nativeGas 1 must be 0 when extraGas was not requested"
+  },
+  {
+   "case": "R7 extraGas requested but nativeGas==0",
+   "error": "InvalidTransactParams",
+   "message": "Invalid transact params: Relayer feeCommitment nativeGas is 0 although extraGas was requested \u2014 the recipient would receive no gas top-up"
+  },
+  {
+   "case": "R8 expired commitment",
+   "error": "FeeCommitmentExpired",
+   "message": "Fee commitment expired at 1794409255560, current time 1794409255561"
+  },
+  {
+   "case": "R9 fee leaves nothing: amount = full note (100) + fee 7 > 100",
+   "error": "InsufficientTransactValue",
+   "message": "Insufficient value for transact: available=0x64, requested=0x000000000000000000000000000000000000000000000000000000000000006b"
+  },
+  {
+   "case": "R10 self-submit withdraw() with extraGas",
+   "error": "InvalidTransactParams",
+   "message": "Invalid transact params: extraGas is relayer-funded and cannot be honoured by a self-submitted withdrawal; use prepareWithdraw + relayWithdraw"
+  },
+  {
+   "case": "T3 transfer to unregistered recipient (no viewing key)",
+   "error": "RecipientViewingKeyUnregistered",
+   "message": "Recipient 0x3333333333333333333333333333333333333333 has no on-chain viewing key \u2014 pass allowOutOfBandFallback to opt into out-of-band delivery"
+  },
+  {
+   "case": "T8 fulfill an expired payment request",
+   "error": "PaymentRequestExpired",
+   "message": "Payment request expired at 1794409255573 (now 1794409255574); the recipient stops scanning for it shortly after, so a payment may not be discovered. Ask for a new request."
+  },
+  {
+   "case": "B2 batch routing fee concentrated on item 0",
+   "error": "BatchRoutingInvalid",
+   "message": "Batch routing for item 0 is invalid: routing feeAmount 5 does not match the recomputed single-tx fee 4"
+  },
+  {
+   "case": "B3 batch routing recipient != requested",
+   "error": "BatchRoutingInvalid",
+   "message": "Batch routing for item 0 is invalid: routing recipient 0x2222222222222222222222222222222222222222 does not match requested recipient 0x3333333333333333333333333333333333333333"
+  }
+ ]
+}

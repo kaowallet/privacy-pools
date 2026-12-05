@@ -16,7 +16,7 @@ use crate::error::{Error, Result};
 ///
 /// Construct from integers, decimal/hex strings, or raw bytes. Values are
 /// reduced modulo the field order, matching circom semantics.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
 pub struct Field(pub Fr);
 
 impl Field {

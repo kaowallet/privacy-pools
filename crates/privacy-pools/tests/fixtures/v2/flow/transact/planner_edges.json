@@ -1,0 +1,1708 @@
+{
+  "source": "validation/differential-v2/flow-vectors/transact_planner_edges.ts (rerun of spec4/adv-transact/ts/planner_edges.ts E1-E9 + extensions), @0xbow/privacy-pools-v2-sdk@1.0.2 TransactOrchestrator private methods",
+  "conventions": {
+    "labels": "label = the char code of its name as a field (A = 65); E8 upper-cases one label's hex spelling",
+    "commitments": "inputs[].commitment is the harness' stand-in commitment (0xc000 + n), the note identity the SDK dedupes on (X13 lists one note twice)",
+    "secrets": "generateSecret returns 1000 + k in call order (secretsDrawn counts them, including the burned one per recipient note)",
+    "recipientKind": "discoverable = {noteAddressHash: [0xaaa0+i], noteSecretsMap: 0xaaa0+i -> 0xbbb0+i, publicViewingKey}; paymentRequest = {noteAddressHash: [0xaaa0+i], publicViewingKey, hint: tag}; blind = {noteAddressHash: [0xaaa0+i]}; byLabel = noteAddressHashByLabel (label -> 0xaaa0+i in listed order)"
+  },
+  "cases": [
+    {
+      "id": "E1",
+      "description": "transfer A10,B10 amount 10 fee 5: fee spans labels",
+      "inputs": [
+        {
+          "label": "A",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+          "value": "10",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c000"
+        },
+        {
+          "label": "B",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+          "value": "10",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c001"
+        }
+      ],
+      "amount": "10",
+      "fee": "5",
+      "recipientKind": "discoverable",
+      "recipientHashes": [
+        "0x000000000000000000000000000000000000000000000000000000000000aaa0",
+        "0x000000000000000000000000000000000000000000000000000000000000aaa1"
+      ],
+      "byLabel": null,
+      "result": {
+        "ok": true,
+        "shape": "2x3",
+        "change": [
+          {
+            "label": "A",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+            "value": "0"
+          },
+          {
+            "label": "B",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+            "value": "5"
+          }
+        ],
+        "recipient": [
+          {
+            "label": "A",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+            "value": "10",
+            "noteAddressHash": "0x000000000000000000000000000000000000000000000000000000000000aaa0"
+          }
+        ],
+        "noteData": [
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "recipient",
+            "hint": null
+          }
+        ],
+        "noteDataCount": 3,
+        "secretsDrawn": 3
+      }
+    },
+    {
+      "id": "E3",
+      "description": "transfer A3,B20 amount 10 fee 5",
+      "inputs": [
+        {
+          "label": "A",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+          "value": "3",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c002"
+        },
+        {
+          "label": "B",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+          "value": "20",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c003"
+        }
+      ],
+      "amount": "10",
+      "fee": "5",
+      "recipientKind": "discoverable",
+      "recipientHashes": [
+        "0x000000000000000000000000000000000000000000000000000000000000aaa0",
+        "0x000000000000000000000000000000000000000000000000000000000000aaa1"
+      ],
+      "byLabel": null,
+      "result": {
+        "ok": true,
+        "shape": "2x4",
+        "change": [
+          {
+            "label": "A",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+            "value": "0"
+          },
+          {
+            "label": "B",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+            "value": "8"
+          }
+        ],
+        "recipient": [
+          {
+            "label": "A",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+            "value": "3",
+            "noteAddressHash": "0x000000000000000000000000000000000000000000000000000000000000aaa0"
+          },
+          {
+            "label": "B",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+            "value": "7",
+            "noteAddressHash": "0x000000000000000000000000000000000000000000000000000000000000aaa1"
+          }
+        ],
+        "noteData": [
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "recipient",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "recipient",
+            "hint": null
+          }
+        ],
+        "noteDataCount": 4,
+        "secretsDrawn": 4
+      }
+    },
+    {
+      "id": "E4",
+      "description": "transfer A0,B50 amount 10: zero-value input label still gets a (zero-value) recipient note",
+      "inputs": [
+        {
+          "label": "A",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+          "value": "0",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c004"
+        },
+        {
+          "label": "B",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+          "value": "50",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c005"
+        }
+      ],
+      "amount": "10",
+      "fee": "0",
+      "recipientKind": "discoverable",
+      "recipientHashes": [
+        "0x000000000000000000000000000000000000000000000000000000000000aaa0",
+        "0x000000000000000000000000000000000000000000000000000000000000aaa1"
+      ],
+      "byLabel": null,
+      "result": {
+        "ok": true,
+        "shape": "2x4",
+        "change": [
+          {
+            "label": "A",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+            "value": "0"
+          },
+          {
+            "label": "B",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+            "value": "40"
+          }
+        ],
+        "recipient": [
+          {
+            "label": "A",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+            "value": "0",
+            "noteAddressHash": "0x000000000000000000000000000000000000000000000000000000000000aaa0"
+          },
+          {
+            "label": "B",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+            "value": "10",
+            "noteAddressHash": "0x000000000000000000000000000000000000000000000000000000000000aaa1"
+          }
+        ],
+        "noteData": [
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "recipient",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "recipient",
+            "hint": null
+          }
+        ],
+        "noteDataCount": 4,
+        "secretsDrawn": 4
+      }
+    },
+    {
+      "id": "E4b",
+      "description": "withdraw A0,B50 amount 10",
+      "inputs": [
+        {
+          "label": "A",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+          "value": "0",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c006"
+        },
+        {
+          "label": "B",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+          "value": "50",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c007"
+        }
+      ],
+      "amount": "10",
+      "fee": "0",
+      "recipientKind": "none",
+      "recipientHashes": null,
+      "byLabel": null,
+      "result": {
+        "ok": true,
+        "shape": "2x2",
+        "change": [
+          {
+            "label": "A",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+            "value": "0"
+          },
+          {
+            "label": "B",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+            "value": "40"
+          }
+        ],
+        "recipient": [],
+        "noteData": [
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          }
+        ],
+        "noteDataCount": 2,
+        "secretsDrawn": 2
+      }
+    },
+    {
+      "id": "E5",
+      "description": "transfer A50 amount 0: no recipient note",
+      "inputs": [
+        {
+          "label": "A",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+          "value": "50",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c008"
+        }
+      ],
+      "amount": "0",
+      "fee": "0",
+      "recipientKind": "discoverable",
+      "recipientHashes": [
+        "0x000000000000000000000000000000000000000000000000000000000000aaa0"
+      ],
+      "byLabel": null,
+      "result": {
+        "ok": true,
+        "shape": "1x1",
+        "change": [
+          {
+            "label": "A",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+            "value": "50"
+          }
+        ],
+        "recipient": [],
+        "noteData": [
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          }
+        ],
+        "noteDataCount": 1,
+        "secretsDrawn": 1
+      }
+    },
+    {
+      "id": "E6",
+      "description": "transfer A5,B20 amount 10 fee 5",
+      "inputs": [
+        {
+          "label": "A",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+          "value": "5",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c009"
+        },
+        {
+          "label": "B",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+          "value": "20",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c00a"
+        }
+      ],
+      "amount": "10",
+      "fee": "5",
+      "recipientKind": "discoverable",
+      "recipientHashes": [
+        "0x000000000000000000000000000000000000000000000000000000000000aaa0",
+        "0x000000000000000000000000000000000000000000000000000000000000aaa1"
+      ],
+      "byLabel": null,
+      "result": {
+        "ok": true,
+        "shape": "2x4",
+        "change": [
+          {
+            "label": "A",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+            "value": "0"
+          },
+          {
+            "label": "B",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+            "value": "10"
+          }
+        ],
+        "recipient": [
+          {
+            "label": "A",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+            "value": "5",
+            "noteAddressHash": "0x000000000000000000000000000000000000000000000000000000000000aaa0"
+          },
+          {
+            "label": "B",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+            "value": "5",
+            "noteAddressHash": "0x000000000000000000000000000000000000000000000000000000000000aaa1"
+          }
+        ],
+        "noteData": [
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "recipient",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "recipient",
+            "hint": null
+          }
+        ],
+        "noteDataCount": 4,
+        "secretsDrawn": 4
+      }
+    },
+    {
+      "id": "E7",
+      "description": "transfer 5 labels amount 5: planner returns M = 6 (the SDK fails only at the prover)",
+      "inputs": [
+        {
+          "label": "A",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+          "value": "10",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c00b"
+        },
+        {
+          "label": "B",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+          "value": "10",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c00c"
+        },
+        {
+          "label": "C",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000043",
+          "value": "10",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c00d"
+        },
+        {
+          "label": "D",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000044",
+          "value": "10",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c00e"
+        },
+        {
+          "label": "E",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000045",
+          "value": "10",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c00f"
+        }
+      ],
+      "amount": "5",
+      "fee": "0",
+      "recipientKind": "discoverable",
+      "recipientHashes": [
+        "0x000000000000000000000000000000000000000000000000000000000000aaa0",
+        "0x000000000000000000000000000000000000000000000000000000000000aaa1",
+        "0x000000000000000000000000000000000000000000000000000000000000aaa2",
+        "0x000000000000000000000000000000000000000000000000000000000000aaa3",
+        "0x000000000000000000000000000000000000000000000000000000000000aaa4"
+      ],
+      "byLabel": null,
+      "result": {
+        "ok": true,
+        "shape": "5x6",
+        "change": [
+          {
+            "label": "A",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+            "value": "5"
+          },
+          {
+            "label": "B",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+            "value": "10"
+          },
+          {
+            "label": "C",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000043",
+            "value": "10"
+          },
+          {
+            "label": "D",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000044",
+            "value": "10"
+          },
+          {
+            "label": "E",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000045",
+            "value": "10"
+          }
+        ],
+        "recipient": [
+          {
+            "label": "A",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+            "value": "5",
+            "noteAddressHash": "0x000000000000000000000000000000000000000000000000000000000000aaa0"
+          }
+        ],
+        "noteData": [
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "recipient",
+            "hint": null
+          }
+        ],
+        "noteDataCount": 6,
+        "secretsDrawn": 6
+      }
+    },
+    {
+      "id": "E8",
+      "description": "withdraw, same label spelled in two cases: the SDK groups by string -> two change notes",
+      "inputs": [
+        {
+          "label": "Z",
+          "labelField": "0x000000000000000000000000000000000000000000000000000000000000005a",
+          "value": "10",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c011"
+        },
+        {
+          "label": "Z",
+          "labelField": "0x000000000000000000000000000000000000000000000000000000000000005A",
+          "value": "10",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c010"
+        }
+      ],
+      "amount": "5",
+      "fee": "0",
+      "recipientKind": "none",
+      "recipientHashes": null,
+      "byLabel": null,
+      "result": {
+        "ok": true,
+        "shape": "2x2",
+        "change": [
+          {
+            "label": "Z",
+            "labelField": "0x000000000000000000000000000000000000000000000000000000000000005a",
+            "value": "5"
+          },
+          {
+            "label": "Z",
+            "labelField": "0x000000000000000000000000000000000000000000000000000000000000005A",
+            "value": "10"
+          }
+        ],
+        "recipient": [],
+        "noteData": [
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          }
+        ],
+        "noteDataCount": 2,
+        "secretsDrawn": 2
+      }
+    },
+    {
+      "id": "E9",
+      "description": "mixed token AND insufficient: mixed token is reported first",
+      "inputs": [
+        {
+          "label": "A",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+          "value": "1",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c012"
+        },
+        {
+          "label": "B",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+          "value": "1",
+          "token": "0x5555555555555555555555555555555555555555",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c013"
+        }
+      ],
+      "amount": "100",
+      "fee": "0",
+      "recipientKind": "none",
+      "recipientHashes": null,
+      "byLabel": null,
+      "result": {
+        "ok": false,
+        "error": "InvalidTransactParams",
+        "message": "Invalid transact params: All input notes must have the same tokenId. Found mismatch: 0x4444444444444444444444444444444444444444 vs 0x5555555555555555555555555555555555555555"
+      }
+    },
+    {
+      "id": "X1",
+      "description": "withdraw 3 labels fee spans all: A5,B5,C5 amount 7 fee 6",
+      "inputs": [
+        {
+          "label": "A",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+          "value": "5",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c014"
+        },
+        {
+          "label": "B",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+          "value": "5",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c015"
+        },
+        {
+          "label": "C",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000043",
+          "value": "5",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c016"
+        }
+      ],
+      "amount": "7",
+      "fee": "6",
+      "recipientKind": "none",
+      "recipientHashes": null,
+      "byLabel": null,
+      "result": {
+        "ok": true,
+        "shape": "3x3",
+        "change": [
+          {
+            "label": "A",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+            "value": "0"
+          },
+          {
+            "label": "B",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+            "value": "0"
+          },
+          {
+            "label": "C",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000043",
+            "value": "2"
+          }
+        ],
+        "recipient": [],
+        "noteData": [
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          }
+        ],
+        "noteDataCount": 3,
+        "secretsDrawn": 3
+      }
+    },
+    {
+      "id": "X2",
+      "description": "withdraw amount 0 fee 0 (merge)",
+      "inputs": [
+        {
+          "label": "A",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+          "value": "30",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c017"
+        },
+        {
+          "label": "A",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+          "value": "12",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c018"
+        }
+      ],
+      "amount": "0",
+      "fee": "0",
+      "recipientKind": "none",
+      "recipientHashes": null,
+      "byLabel": null,
+      "result": {
+        "ok": true,
+        "shape": "2x1",
+        "change": [
+          {
+            "label": "A",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+            "value": "42"
+          }
+        ],
+        "recipient": [],
+        "noteData": [
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          }
+        ],
+        "noteDataCount": 1,
+        "secretsDrawn": 1
+      }
+    },
+    {
+      "id": "X3",
+      "description": "transfer A,B,A grouping: A first (70), then B",
+      "inputs": [
+        {
+          "label": "A",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+          "value": "50",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c019"
+        },
+        {
+          "label": "B",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+          "value": "30",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c01a"
+        },
+        {
+          "label": "A",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+          "value": "20",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c01b"
+        }
+      ],
+      "amount": "60",
+      "fee": "0",
+      "recipientKind": "discoverable",
+      "recipientHashes": [
+        "0x000000000000000000000000000000000000000000000000000000000000aaa0",
+        "0x000000000000000000000000000000000000000000000000000000000000aaa1",
+        "0x000000000000000000000000000000000000000000000000000000000000aaa2"
+      ],
+      "byLabel": null,
+      "result": {
+        "ok": true,
+        "shape": "3x3",
+        "change": [
+          {
+            "label": "A",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+            "value": "10"
+          },
+          {
+            "label": "B",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+            "value": "30"
+          }
+        ],
+        "recipient": [
+          {
+            "label": "A",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+            "value": "60",
+            "noteAddressHash": "0x000000000000000000000000000000000000000000000000000000000000aaa0"
+          }
+        ],
+        "noteData": [
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "recipient",
+            "hint": null
+          }
+        ],
+        "noteDataCount": 3,
+        "secretsDrawn": 3
+      }
+    },
+    {
+      "id": "X4",
+      "description": "payment request 3 hashes for 2 labels: positional, third unused, hint = tag on both",
+      "inputs": [
+        {
+          "label": "A",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+          "value": "40",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c01c"
+        },
+        {
+          "label": "B",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+          "value": "40",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c01d"
+        }
+      ],
+      "amount": "60",
+      "fee": "0",
+      "recipientKind": "paymentRequest",
+      "recipientHashes": [
+        "0x000000000000000000000000000000000000000000000000000000000000aaa0",
+        "0x000000000000000000000000000000000000000000000000000000000000aaa1",
+        "0x000000000000000000000000000000000000000000000000000000000000aaa2"
+      ],
+      "byLabel": null,
+      "result": {
+        "ok": true,
+        "shape": "2x4",
+        "change": [
+          {
+            "label": "A",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+            "value": "0"
+          },
+          {
+            "label": "B",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+            "value": "20"
+          }
+        ],
+        "recipient": [
+          {
+            "label": "A",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+            "value": "40",
+            "noteAddressHash": "0x000000000000000000000000000000000000000000000000000000000000aaa0"
+          },
+          {
+            "label": "B",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+            "value": "20",
+            "noteAddressHash": "0x000000000000000000000000000000000000000000000000000000000000aaa1"
+          }
+        ],
+        "noteData": [
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          },
+          {
+            "kind": "blind",
+            "key": "paymentRequest",
+            "hint": "0xd4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4"
+          },
+          {
+            "kind": "blind",
+            "key": "paymentRequest",
+            "hint": "0xd4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4"
+          }
+        ],
+        "noteDataCount": 4,
+        "secretsDrawn": 4
+      }
+    },
+    {
+      "id": "X5",
+      "description": "positional hashes fewer than labels -> InvalidTransactParams",
+      "inputs": [
+        {
+          "label": "A",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+          "value": "40",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c01e"
+        },
+        {
+          "label": "B",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+          "value": "40",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c01f"
+        }
+      ],
+      "amount": "60",
+      "fee": "0",
+      "recipientKind": "paymentRequest",
+      "recipientHashes": [
+        "0x000000000000000000000000000000000000000000000000000000000000aaa0"
+      ],
+      "byLabel": null,
+      "result": {
+        "ok": false,
+        "error": "InvalidTransactParams",
+        "message": "Invalid transact params: Too few noteAddressHashes for recipient notes: 2 > 1"
+      }
+    },
+    {
+      "id": "X6",
+      "description": "blind positional (no viewing key): recipient notes without NoteData",
+      "inputs": [
+        {
+          "label": "A",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+          "value": "40",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c020"
+        },
+        {
+          "label": "B",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+          "value": "40",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c021"
+        }
+      ],
+      "amount": "60",
+      "fee": "0",
+      "recipientKind": "blind",
+      "recipientHashes": [
+        "0x000000000000000000000000000000000000000000000000000000000000aaa0",
+        "0x000000000000000000000000000000000000000000000000000000000000aaa1"
+      ],
+      "byLabel": null,
+      "result": {
+        "ok": true,
+        "shape": "2x4",
+        "change": [
+          {
+            "label": "A",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+            "value": "0"
+          },
+          {
+            "label": "B",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+            "value": "20"
+          }
+        ],
+        "recipient": [
+          {
+            "label": "A",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+            "value": "40",
+            "noteAddressHash": "0x000000000000000000000000000000000000000000000000000000000000aaa0"
+          },
+          {
+            "label": "B",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+            "value": "20",
+            "noteAddressHash": "0x000000000000000000000000000000000000000000000000000000000000aaa1"
+          }
+        ],
+        "noteData": [
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          }
+        ],
+        "noteDataCount": 2,
+        "secretsDrawn": 4
+      }
+    },
+    {
+      "id": "X7",
+      "description": "byLabel exact: B then A order of the map does not matter, input order does",
+      "inputs": [
+        {
+          "label": "A",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+          "value": "40",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c022"
+        },
+        {
+          "label": "B",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+          "value": "40",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c023"
+        }
+      ],
+      "amount": "60",
+      "fee": "0",
+      "recipientKind": "byLabel",
+      "recipientHashes": [
+        "0x000000000000000000000000000000000000000000000000000000000000aaa0",
+        "0x000000000000000000000000000000000000000000000000000000000000aaa1"
+      ],
+      "byLabel": [
+        {
+          "label": "B",
+          "hash": "0x000000000000000000000000000000000000000000000000000000000000aaa0"
+        },
+        {
+          "label": "A",
+          "hash": "0x000000000000000000000000000000000000000000000000000000000000aaa1"
+        }
+      ],
+      "result": {
+        "ok": true,
+        "shape": "2x4",
+        "change": [
+          {
+            "label": "A",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+            "value": "0"
+          },
+          {
+            "label": "B",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+            "value": "20"
+          }
+        ],
+        "recipient": [
+          {
+            "label": "A",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+            "value": "40",
+            "noteAddressHash": "0x000000000000000000000000000000000000000000000000000000000000aaa1"
+          },
+          {
+            "label": "B",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+            "value": "20",
+            "noteAddressHash": "0x000000000000000000000000000000000000000000000000000000000000aaa0"
+          }
+        ],
+        "noteData": [
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          }
+        ],
+        "noteDataCount": 2,
+        "secretsDrawn": 4
+      }
+    },
+    {
+      "id": "X8",
+      "description": "byLabel with an extra label -> InvalidTransactParams",
+      "inputs": [
+        {
+          "label": "A",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+          "value": "40",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c024"
+        }
+      ],
+      "amount": "30",
+      "fee": "0",
+      "recipientKind": "byLabel",
+      "recipientHashes": [
+        "0x000000000000000000000000000000000000000000000000000000000000aaa0",
+        "0x000000000000000000000000000000000000000000000000000000000000aaa1"
+      ],
+      "byLabel": [
+        {
+          "label": "A",
+          "hash": "0x000000000000000000000000000000000000000000000000000000000000aaa0"
+        },
+        {
+          "label": "C",
+          "hash": "0x000000000000000000000000000000000000000000000000000000000000aaa1"
+        }
+      ],
+      "result": {
+        "ok": false,
+        "error": "InvalidTransactParams",
+        "message": "Invalid transact params: recipientNoteAddressHashByLabel contains label 0x0000000000000000000000000000000000000000000000000000000000000043 not present in input commitments"
+      }
+    },
+    {
+      "id": "X9",
+      "description": "byLabel missing a label -> InvalidTransactParams",
+      "inputs": [
+        {
+          "label": "A",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+          "value": "40",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c025"
+        },
+        {
+          "label": "B",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+          "value": "40",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c026"
+        }
+      ],
+      "amount": "30",
+      "fee": "0",
+      "recipientKind": "byLabel",
+      "recipientHashes": [
+        "0x000000000000000000000000000000000000000000000000000000000000aaa0"
+      ],
+      "byLabel": [
+        {
+          "label": "A",
+          "hash": "0x000000000000000000000000000000000000000000000000000000000000aaa0"
+        }
+      ],
+      "result": {
+        "ok": false,
+        "error": "InvalidTransactParams",
+        "message": "Invalid transact params: recipientNoteAddressHashByLabel missing entry for input label 0x0000000000000000000000000000000000000000000000000000000000000042"
+      }
+    },
+    {
+      "id": "X10",
+      "description": "amount exactly the first label: recipient on A only (B untouched)",
+      "inputs": [
+        {
+          "label": "A",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+          "value": "40",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c027"
+        },
+        {
+          "label": "B",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+          "value": "40",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c028"
+        }
+      ],
+      "amount": "40",
+      "fee": "0",
+      "recipientKind": "discoverable",
+      "recipientHashes": [
+        "0x000000000000000000000000000000000000000000000000000000000000aaa0",
+        "0x000000000000000000000000000000000000000000000000000000000000aaa1"
+      ],
+      "byLabel": null,
+      "result": {
+        "ok": true,
+        "shape": "2x3",
+        "change": [
+          {
+            "label": "A",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+            "value": "0"
+          },
+          {
+            "label": "B",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+            "value": "40"
+          }
+        ],
+        "recipient": [
+          {
+            "label": "A",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+            "value": "40",
+            "noteAddressHash": "0x000000000000000000000000000000000000000000000000000000000000aaa0"
+          }
+        ],
+        "noteData": [
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "recipient",
+            "hint": null
+          }
+        ],
+        "noteDataCount": 3,
+        "secretsDrawn": 3
+      }
+    },
+    {
+      "id": "X11",
+      "description": "amount exactly Σ: every label reached, change all zero",
+      "inputs": [
+        {
+          "label": "A",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+          "value": "40",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c029"
+        },
+        {
+          "label": "B",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+          "value": "40",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c02a"
+        }
+      ],
+      "amount": "80",
+      "fee": "0",
+      "recipientKind": "discoverable",
+      "recipientHashes": [
+        "0x000000000000000000000000000000000000000000000000000000000000aaa0",
+        "0x000000000000000000000000000000000000000000000000000000000000aaa1"
+      ],
+      "byLabel": null,
+      "result": {
+        "ok": true,
+        "shape": "2x4",
+        "change": [
+          {
+            "label": "A",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+            "value": "0"
+          },
+          {
+            "label": "B",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+            "value": "0"
+          }
+        ],
+        "recipient": [
+          {
+            "label": "A",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+            "value": "40",
+            "noteAddressHash": "0x000000000000000000000000000000000000000000000000000000000000aaa0"
+          },
+          {
+            "label": "B",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+            "value": "40",
+            "noteAddressHash": "0x000000000000000000000000000000000000000000000000000000000000aaa1"
+          }
+        ],
+        "noteData": [
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "recipient",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "recipient",
+            "hint": null
+          }
+        ],
+        "noteDataCount": 4,
+        "secretsDrawn": 4
+      }
+    },
+    {
+      "id": "X12",
+      "description": "6 inputs -> InvalidTransactParams",
+      "inputs": [
+        {
+          "label": "A",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+          "value": "1",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c02b"
+        },
+        {
+          "label": "A",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+          "value": "2",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c02c"
+        },
+        {
+          "label": "A",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+          "value": "3",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c02d"
+        },
+        {
+          "label": "A",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+          "value": "4",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c02e"
+        },
+        {
+          "label": "A",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+          "value": "5",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c02f"
+        },
+        {
+          "label": "A",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+          "value": "6",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c030"
+        }
+      ],
+      "amount": "3",
+      "fee": "0",
+      "recipientKind": "none",
+      "recipientHashes": null,
+      "byLabel": null,
+      "result": {
+        "ok": false,
+        "error": "InvalidTransactParams",
+        "message": "Invalid transact params: inputCommitments length 6 out of range [1, 5]"
+      }
+    },
+    {
+      "id": "X13",
+      "description": "duplicate commitment -> InvalidTransactParams",
+      "inputs": [
+        {
+          "label": "A",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+          "value": "10",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c031"
+        },
+        {
+          "label": "A",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+          "value": "10",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c031"
+        }
+      ],
+      "amount": "3",
+      "fee": "0",
+      "recipientKind": "none",
+      "recipientHashes": null,
+      "byLabel": null,
+      "result": {
+        "ok": false,
+        "error": "InvalidTransactParams",
+        "message": "Invalid transact params: Duplicate inputCommitment 0x000000000000000000000000000000000000000000000000000000000000c031 — nullifier reuse would revert on-chain"
+      }
+    },
+    {
+      "id": "X14",
+      "description": "insufficient by one -> InsufficientTransactValue",
+      "inputs": [
+        {
+          "label": "A",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+          "value": "10",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c032"
+        }
+      ],
+      "amount": "6",
+      "fee": "5",
+      "recipientKind": "none",
+      "recipientHashes": null,
+      "byLabel": null,
+      "result": {
+        "ok": false,
+        "error": "InsufficientTransactValue",
+        "message": "Insufficient value for transact: available=0xa, requested=0x000000000000000000000000000000000000000000000000000000000000000b"
+      }
+    },
+    {
+      "id": "X15",
+      "description": "transfer over 3 labels, fee and amount both start on A: R = 2, 3x5",
+      "inputs": [
+        {
+          "label": "A",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+          "value": "5",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c033"
+        },
+        {
+          "label": "B",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+          "value": "10",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c034"
+        },
+        {
+          "label": "C",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000043",
+          "value": "10",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c035"
+        }
+      ],
+      "amount": "12",
+      "fee": "5",
+      "recipientKind": "discoverable",
+      "recipientHashes": [
+        "0x000000000000000000000000000000000000000000000000000000000000aaa0",
+        "0x000000000000000000000000000000000000000000000000000000000000aaa1",
+        "0x000000000000000000000000000000000000000000000000000000000000aaa2"
+      ],
+      "byLabel": null,
+      "result": {
+        "ok": true,
+        "shape": "3x5",
+        "change": [
+          {
+            "label": "A",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+            "value": "0"
+          },
+          {
+            "label": "B",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+            "value": "0"
+          },
+          {
+            "label": "C",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000043",
+            "value": "8"
+          }
+        ],
+        "recipient": [
+          {
+            "label": "A",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+            "value": "5",
+            "noteAddressHash": "0x000000000000000000000000000000000000000000000000000000000000aaa0"
+          },
+          {
+            "label": "B",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+            "value": "7",
+            "noteAddressHash": "0x000000000000000000000000000000000000000000000000000000000000aaa1"
+          }
+        ],
+        "noteData": [
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "recipient",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "recipient",
+            "hint": null
+          }
+        ],
+        "noteDataCount": 5,
+        "secretsDrawn": 5
+      }
+    },
+    {
+      "id": "X17",
+      "description": "transfer reaching all 3 labels: M = 6 (no circuit)",
+      "inputs": [
+        {
+          "label": "A",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+          "value": "5",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c036"
+        },
+        {
+          "label": "B",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+          "value": "5",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c037"
+        },
+        {
+          "label": "C",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000043",
+          "value": "10",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c038"
+        }
+      ],
+      "amount": "12",
+      "fee": "0",
+      "recipientKind": "discoverable",
+      "recipientHashes": [
+        "0x000000000000000000000000000000000000000000000000000000000000aaa0",
+        "0x000000000000000000000000000000000000000000000000000000000000aaa1",
+        "0x000000000000000000000000000000000000000000000000000000000000aaa2"
+      ],
+      "byLabel": null,
+      "result": {
+        "ok": true,
+        "shape": "3x6",
+        "change": [
+          {
+            "label": "A",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+            "value": "0"
+          },
+          {
+            "label": "B",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+            "value": "0"
+          },
+          {
+            "label": "C",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000043",
+            "value": "8"
+          }
+        ],
+        "recipient": [
+          {
+            "label": "A",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+            "value": "5",
+            "noteAddressHash": "0x000000000000000000000000000000000000000000000000000000000000aaa0"
+          },
+          {
+            "label": "B",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+            "value": "5",
+            "noteAddressHash": "0x000000000000000000000000000000000000000000000000000000000000aaa1"
+          },
+          {
+            "label": "C",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000043",
+            "value": "2",
+            "noteAddressHash": "0x000000000000000000000000000000000000000000000000000000000000aaa2"
+          }
+        ],
+        "noteData": [
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "recipient",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "recipient",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "recipient",
+            "hint": null
+          }
+        ],
+        "noteDataCount": 6,
+        "secretsDrawn": 6
+      }
+    },
+    {
+      "id": "X16",
+      "description": "transfer fee only (amount 0) over 2 labels: 2x2, no recipient",
+      "inputs": [
+        {
+          "label": "A",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+          "value": "5",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c039"
+        },
+        {
+          "label": "B",
+          "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+          "value": "10",
+          "token": "0x4444444444444444444444444444444444444444",
+          "commitment": "0x000000000000000000000000000000000000000000000000000000000000c03a"
+        }
+      ],
+      "amount": "0",
+      "fee": "7",
+      "recipientKind": "discoverable",
+      "recipientHashes": [
+        "0x000000000000000000000000000000000000000000000000000000000000aaa0",
+        "0x000000000000000000000000000000000000000000000000000000000000aaa1"
+      ],
+      "byLabel": null,
+      "result": {
+        "ok": true,
+        "shape": "2x2",
+        "change": [
+          {
+            "label": "A",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000041",
+            "value": "0"
+          },
+          {
+            "label": "B",
+            "labelField": "0x0000000000000000000000000000000000000000000000000000000000000042",
+            "value": "8"
+          }
+        ],
+        "recipient": [],
+        "noteData": [
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          },
+          {
+            "kind": "full",
+            "key": "sender",
+            "hint": null
+          }
+        ],
+        "noteDataCount": 2,
+        "secretsDrawn": 2
+      }
+    }
+  ]
+}

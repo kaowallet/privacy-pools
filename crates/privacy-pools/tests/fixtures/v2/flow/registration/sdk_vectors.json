@@ -1,0 +1,326 @@
+{
+ "source": "validation/differential-v2/flow-vectors/registration_sdk.ts against @0xbow/privacy-pools-v2-sdk@1.0.2 (mock HTTP, Date.now pinned)",
+ "now": 1794409376000,
+ "owner": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+ "signature": "0xcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd1c",
+ "keystore": "0x6d264aCb9C3A7A3105c29470AfE2F5F1EC203C73",
+ "chainId": 11155111,
+ "relay": "0x7430cc030d7eb8C83E76cD983996982C8C054204",
+ "signer": "0x4Ba5fF376865b370790A56276C63e7984DCFf1f7",
+ "typedData": [
+  {
+   "deadline": "1794409976",
+   "typedData": {
+    "domain": {
+     "name": "PrivacyPoolsKeystore",
+     "version": "1",
+     "chainId": 11155111,
+     "verifyingContract": "0x6d264aCb9C3A7A3105c29470AfE2F5F1EC203C73"
+    },
+    "types": {
+     "SetAuthPolicy": [
+      {
+       "name": "account",
+       "type": "address"
+      },
+      {
+       "name": "authDigest",
+       "type": "uint256"
+      },
+      {
+       "name": "nullifyingKeyHash",
+       "type": "uint256"
+      },
+      {
+       "name": "deadline",
+       "type": "uint256"
+      }
+     ]
+    },
+    "primaryType": "SetAuthPolicy",
+    "message": {
+     "account": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+     "authDigest": "4373994429136955145026511814045133214698025210143355610986939493602376866562",
+     "nullifyingKeyHash": "14479293415292029019983891294792564223844574094569753811206465020215352808664",
+     "deadline": "1794409976"
+    }
+   },
+   "digest": "0x5984c811d9914d8e4cc178d16509ac5bc2e6b4a01d65687ad9ba04871c30519f"
+  },
+  {
+   "deadline": "1",
+   "typedData": {
+    "domain": {
+     "name": "PrivacyPoolsKeystore",
+     "version": "1",
+     "chainId": 11155111,
+     "verifyingContract": "0x6d264aCb9C3A7A3105c29470AfE2F5F1EC203C73"
+    },
+    "types": {
+     "SetAuthPolicy": [
+      {
+       "name": "account",
+       "type": "address"
+      },
+      {
+       "name": "authDigest",
+       "type": "uint256"
+      },
+      {
+       "name": "nullifyingKeyHash",
+       "type": "uint256"
+      },
+      {
+       "name": "deadline",
+       "type": "uint256"
+      }
+     ]
+    },
+    "primaryType": "SetAuthPolicy",
+    "message": {
+     "account": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+     "authDigest": "4373994429136955145026511814045133214698025210143355610986939493602376866562",
+     "nullifyingKeyHash": "14479293415292029019983891294792564223844574094569753811206465020215352808664",
+     "deadline": "1"
+    }
+   },
+   "digest": "0x44ecbc4b8e38a752301b7c4e78069141220533c060fc63c58283695a75418d7c"
+  },
+  {
+   "deadline": "18446744073709551615",
+   "typedData": {
+    "domain": {
+     "name": "PrivacyPoolsKeystore",
+     "version": "1",
+     "chainId": 11155111,
+     "verifyingContract": "0x6d264aCb9C3A7A3105c29470AfE2F5F1EC203C73"
+    },
+    "types": {
+     "SetAuthPolicy": [
+      {
+       "name": "account",
+       "type": "address"
+      },
+      {
+       "name": "authDigest",
+       "type": "uint256"
+      },
+      {
+       "name": "nullifyingKeyHash",
+       "type": "uint256"
+      },
+      {
+       "name": "deadline",
+       "type": "uint256"
+      }
+     ]
+    },
+    "primaryType": "SetAuthPolicy",
+    "message": {
+     "account": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+     "authDigest": "4373994429136955145026511814045133214698025210143355610986939493602376866562",
+     "nullifyingKeyHash": "14479293415292029019983891294792564223844574094569753811206465020215352808664",
+     "deadline": "18446744073709551615"
+    }
+   },
+   "digest": "0xf4bd309e6ad2cd14c3ddb0ca648f914e56e34b4a1bf41543f625b44d05761f91"
+  }
+ ],
+ "deadlines": [
+  {
+   "deadline": "1794409375",
+   "sdk": "reject",
+   "sdkError": {
+    "error": "RegistrationDeadlineInPast",
+    "message": "Relayed-registration deadline 0x000000000000000000000000000000000000000000000000000000006af4839f is in the past (now 1794409376s)"
+   }
+  },
+  {
+   "deadline": "1794409376",
+   "sdk": "reject",
+   "sdkError": {
+    "error": "RegistrationDeadlineInPast",
+    "message": "Relayed-registration deadline 0x000000000000000000000000000000000000000000000000000000006af483a0 is in the past (now 1794409376s)"
+   }
+  },
+  {
+   "deadline": "1794409377",
+   "sdk": "accept"
+  },
+  {
+   "deadline": "1794409976",
+   "sdk": "accept"
+  },
+  {
+   "deadline": "0",
+   "sdk": "reject",
+   "sdkError": {
+    "error": "RegistrationDeadlineInPast",
+    "message": "Relayed-registration deadline 0x0000000000000000000000000000000000000000000000000000000000000000 is in the past (now 1794409376s)"
+   }
+  }
+ ],
+ "body": {
+  "response": {
+   "feeAmount": "7",
+   "gasPrice": "1000000000",
+   "txCost": "1050000",
+   "processor": "0x7430cc030d7eb8C83E76cD983996982C8C054204",
+   "amountSent": "67",
+   "amountReceived": "60",
+   "feeCommitment": {
+    "feeAmount": "7",
+    "asset": "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE",
+    "recipient": "0x3333333333333333333333333333333333333333",
+    "amountSent": "67",
+    "amountReceived": "60",
+    "data": "0x00000000000000000000000033333333333333333333333333333333333333330000000000000000000000004ba5ff376865b370790a56276c63e7984dcff1f700000000000000000000000000000000000000000000000000000000000000070000000000000000000000000000000000000000000000000000000000000000",
+    "expiration": 1794409436000,
+    "signedRelayerCommitment": "0x1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+   }
+  },
+  "n": 1,
+  "m": 1,
+  "proof": {
+   "pi_a": [
+    "21888242871839275222246405745257275088696311157297823662689037894645226208582",
+    "1",
+    "1"
+   ],
+   "pi_b": [
+    [
+     "0",
+     "21888242871839275222246405745257275088696311157297823662689037894645226208581"
+    ],
+    [
+     "16",
+     "18446744073709551616"
+    ],
+    [
+     "1",
+     "0"
+    ]
+   ],
+   "pi_c": [
+    "4660",
+    "27898229935051914142968983831921934135401027036219428335",
+    "1"
+   ],
+   "protocol": "groth16",
+   "curve": "bn128"
+  },
+  "publicSignals": [
+   "0",
+   "21888242871839275222246405745257275088548364400416034343698204186575808495615",
+   "21888242871839275222246405745257275088548364400416034343698204186575808495616",
+   "255",
+   "256",
+   "67",
+   "1364068194842176056990105843868530818345537040110",
+   "15749626474523491732531404563072999690198309873283033764171475288501728980569"
+  ],
+  "noteData": [
+   {
+    "hint": "0xabababababababababababababababababababababababababababababababab",
+    "data": "0xcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+   }
+  ],
+  "deadline": "1794409976",
+  "walletSignature": "0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b1b",
+  "registration": {
+   "account": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+   "authDigest": "0x09ab97d66572277b74cc1d5144ea8c28deba2bf37056ac895699f431b1d4db02",
+   "nullifyingKeyHash": "0x2002fd59efa3a48bb6bd8d0f0c4203f6166b0f484eac0e1ea3fdf8dabdd2d4d8",
+   "deadline": "0x000000000000000000000000000000000000000000000000000000006af485f8",
+   "signature": "0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b1b"
+  },
+  "url": "https://relayer.example/v1/relay/evm/11155111/register-and-withdrawal",
+  "json": "{\"proof\":{\"pi_a\":[\"0x30644e72e131a029b85045b68181585d97816a916871ca8d3c208c16d87cfd46\",\"0x1\",\"0x1\"],\"pi_b\":[[\"0x0\",\"0x30644e72e131a029b85045b68181585d97816a916871ca8d3c208c16d87cfd45\"],[\"0x10\",\"0x10000000000000000\"],[\"0x1\",\"0x0\"]],\"pi_c\":[\"0x1234\",\"0x123456789abcdef0123456789abcdef0123456789abcdef\",\"0x1\"],\"protocol\":\"groth16\",\"curve\":\"bn128\",\"publicSignals\":[\"0x0\",\"0x30644e72e131a029b85045b68181585d2833e84879b9709143e1f593efffffff\",\"0x30644e72e131a029b85045b68181585d2833e84879b9709143e1f593f0000000\",\"0xff\",\"0x100\",\"0x43\",\"0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"0x22d1f901e73ff80ebf6391cf1e48d5223fa7bdac291ebc6ebe56812175ae2e59\"]},\"noteData\":[{\"hint\":\"0xabababababababababababababababababababababababababababababababab\",\"data\":\"0xcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\"}],\"signedFeeCommitment\":{\"data\":\"0x00000000000000000000000033333333333333333333333333333333333333330000000000000000000000004ba5ff376865b370790a56276c63e7984dcff1f700000000000000000000000000000000000000000000000000000000000000070000000000000000000000000000000000000000000000000000000000000000\",\"asset\":\"0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE\",\"expiration\":1794409436000,\"feeAmount\":\"7\",\"signedRelayerCommitment\":\"0x1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111\",\"recipient\":\"0x3333333333333333333333333333333333333333\",\"amountSent\":\"67\",\"amountReceived\":\"60\",\"extraGas\":false},\"inputNullifierNumber\":1,\"outputCommitmentNumber\":1,\"registration\":{\"account\":\"0x70997970C51812dc3A010C7d01b50e0d17dc79C8\",\"authDigest\":\"0x09ab97d66572277b74cc1d5144ea8c28deba2bf37056ac895699f431b1d4db02\",\"nullifyingKeyHash\":\"0x2002fd59efa3a48bb6bd8d0f0c4203f6166b0f484eac0e1ea3fdf8dabdd2d4d8\",\"deadline\":\"0x000000000000000000000000000000000000000000000000000000006af485f8\",\"signature\":\"0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b1b\"}}",
+  "txHash": "0x0000000000000000000000000000000000000000000000000000000000000abc"
+ },
+ "rejected": [
+  {
+   "name": "account too short",
+   "registration": {
+    "account": "0x1234",
+    "authDigest": "0x09ab97d66572277b74cc1d5144ea8c28deba2bf37056ac895699f431b1d4db02",
+    "nullifyingKeyHash": "0x2002fd59efa3a48bb6bd8d0f0c4203f6166b0f484eac0e1ea3fdf8dabdd2d4d8",
+    "deadline": "0x000000000000000000000000000000000000000000000000000000006af485f8",
+    "signature": "0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b1b"
+   },
+   "sdk": "reject",
+   "sdkError": {
+    "error": "RelayerRejected",
+    "message": "Invalid register-and-withdraw relay params: Must be a 20-byte Ethereum address (40 hex chars)"
+   },
+   "posted": 0
+  },
+  {
+   "name": "authDigest not hex",
+   "registration": {
+    "account": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+    "authDigest": "12",
+    "nullifyingKeyHash": "0x2002fd59efa3a48bb6bd8d0f0c4203f6166b0f484eac0e1ea3fdf8dabdd2d4d8",
+    "deadline": "0x000000000000000000000000000000000000000000000000000000006af485f8",
+    "signature": "0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b1b"
+   },
+   "sdk": "reject",
+   "sdkError": {
+    "error": "RelayerRejected",
+    "message": "Invalid register-and-withdraw relay params: Must represent a valid hexadecimal integer value with 0x prefix"
+   },
+   "posted": 0
+  },
+  {
+   "name": "signature missing",
+   "registration": {
+    "account": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+    "authDigest": "0x09ab97d66572277b74cc1d5144ea8c28deba2bf37056ac895699f431b1d4db02",
+    "nullifyingKeyHash": "0x2002fd59efa3a48bb6bd8d0f0c4203f6166b0f484eac0e1ea3fdf8dabdd2d4d8",
+    "deadline": "0x000000000000000000000000000000000000000000000000000000006af485f8"
+   },
+   "sdk": "reject",
+   "sdkError": {
+    "error": "RelayerRejected",
+    "message": "Invalid register-and-withdraw relay params: Invalid input: expected string, received undefined"
+   },
+   "posted": 0
+  },
+  {
+   "name": "deadline a number",
+   "registration": {
+    "account": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+    "authDigest": "0x09ab97d66572277b74cc1d5144ea8c28deba2bf37056ac895699f431b1d4db02",
+    "nullifyingKeyHash": "0x2002fd59efa3a48bb6bd8d0f0c4203f6166b0f484eac0e1ea3fdf8dabdd2d4d8",
+    "deadline": 5,
+    "signature": "0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b1b"
+   },
+   "sdk": "reject",
+   "sdkError": {
+    "error": "RelayerRejected",
+    "message": "Invalid register-and-withdraw relay params: Invalid input: expected string, received number"
+   },
+   "posted": 0
+  },
+  {
+   "name": "nullifyingKeyHash null",
+   "registration": {
+    "account": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+    "authDigest": "0x09ab97d66572277b74cc1d5144ea8c28deba2bf37056ac895699f431b1d4db02",
+    "nullifyingKeyHash": null,
+    "deadline": "0x000000000000000000000000000000000000000000000000000000006af485f8",
+    "signature": "0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b1b"
+   },
+   "sdk": "reject",
+   "sdkError": {
+    "error": "RelayerRejected",
+    "message": "Invalid register-and-withdraw relay params: Invalid input: expected string, received null"
+   },
+   "posted": 0
+  }
+ ],
+ "unsigned": {
+  "error": "InvalidTransactParams",
+  "message": "Invalid transact params: Relayed registration is unsigned; sign the typed-data payload before assembling registerAndRelay"
+ }
+}

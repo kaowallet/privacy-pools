@@ -1,0 +1,531 @@
+{
+ "source": "spec4/vectors/asp_sdk_vectors.json, from spec4/scripts/asp_vectors.ts run against the real @0xbow/privacy-pools-v2-sdk@1.0.2 (in-process fake HTTP/registry, no network); verify-asp adversarial outputs from spec4/scripts/verify_asp_adv.ts (bun 1.4.3) and verify_asp_headers_node.mjs (Node 22)",
+ "wire": {
+  "calls": [
+   {
+    "method": "get",
+    "url": "https://asp.example/association-set/root?chainId=11155111&entrypoint=0xEB3e3961008952348445513e418ad6F43C23ca9a",
+    "options": {
+     "cache": "no-store"
+    }
+   },
+   {
+    "method": "get",
+    "url": "https://asp.example/association-set/leaves?chainId=11155111&entrypoint=0xEB3e3961008952348445513e418ad6F43C23ca9a",
+    "options": {
+     "cache": "no-store"
+    }
+   },
+   {
+    "method": "get",
+    "url": "https://asp.example/labels/255/status",
+    "options": {
+     "cache": "no-store"
+    }
+   },
+   {
+    "method": "get",
+    "url": "https://asp.example/public-key"
+   }
+  ],
+  "results": {
+   "root": "0x0000000000000000000000000000000000000000000000000000000000003039",
+   "leaves": [
+    "0x0000000000000000000000000000000000000000000000000000000000000001",
+    "0x0000000000000000000000000000000000000000000000000000000000000002"
+   ],
+   "status": {
+    "status": "approved",
+    "timestamp": 1700000000
+   },
+   "pk": "0x18656ba6d7862cb11d995afe20bf8761edee05ec28aa29bfbcf31ebd19dede71"
+  }
+ },
+ "leafSpellings": [
+  {
+   "input": "123",
+   "httpGetLeaves": "0x000000000000000000000000000000000000000000000000000000000000007b",
+   "aspClient": "0x000000000000000000000000000000000000000000000000000000000000007b"
+  },
+  {
+   "input": "0x7b",
+   "httpGetLeaves": "0x000000000000000000000000000000000000000000000000000000000000007b",
+   "aspClient": "0x000000000000000000000000000000000000000000000000000000000000007b"
+  },
+  {
+   "input": "0X7b",
+   "httpGetLeaves": "0x000000000000000000000000000000000000000000000000000000000000007b",
+   "aspClient": "0x000000000000000000000000000000000000000000000000000000000000007b"
+  },
+  {
+   "input": "0123",
+   "httpGetLeaves": "0x000000000000000000000000000000000000000000000000000000000000007b",
+   "aspClient": "0x000000000000000000000000000000000000000000000000000000000000007b"
+  },
+  {
+   "input": " 123 ",
+   "httpGetLeaves": "0x000000000000000000000000000000000000000000000000000000000000007b",
+   "aspClient": "0x000000000000000000000000000000000000000000000000000000000000007b"
+  },
+  {
+   "input": "+123",
+   "httpGetLeaves": "0x000000000000000000000000000000000000000000000000000000000000007b",
+   "aspClient": "0x000000000000000000000000000000000000000000000000000000000000007b"
+  },
+  {
+   "input": "-1",
+   "httpGetLeaves": "0x00000000000000000000000000000000000000000000000000000000000000-1",
+   "aspClient": {
+    "error": "ASPUnavailable: ASP unavailable: All providers failed: Must represent a valid hexadecimal integer value with 0x prefix"
+   }
+  },
+  {
+   "input": "",
+   "httpGetLeaves": "0x0000000000000000000000000000000000000000000000000000000000000000",
+   "aspClient": "0x0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  {
+   "input": "1e3",
+   "httpGetLeaves": {
+    "error": "ASPUnavailable: ASP unavailable: Failed to parse String to BigInt"
+   },
+   "aspClient": {
+    "error": "ASPUnavailable: ASP unavailable: All providers failed: ASP unavailable: Failed to parse String to BigInt"
+   }
+  },
+  {
+   "input": "0x",
+   "httpGetLeaves": {
+    "error": "ASPUnavailable: ASP unavailable: Failed to parse String to BigInt"
+   },
+   "aspClient": {
+    "error": "ASPUnavailable: ASP unavailable: All providers failed: ASP unavailable: Failed to parse String to BigInt"
+   }
+  },
+  {
+   "input": 123,
+   "httpGetLeaves": "0x000000000000000000000000000000000000000000000000000000000000007b",
+   "aspClient": "0x000000000000000000000000000000000000000000000000000000000000007b"
+  },
+  {
+   "input": 1152921504606847000,
+   "httpGetLeaves": "0x0000000000000000000000000000000000000000000000001000000000000000",
+   "aspClient": "0x0000000000000000000000000000000000000000000000001000000000000000"
+  },
+  {
+   "input": "21888242871839275222246405745257275088548364400416034343698204186575808495616",
+   "httpGetLeaves": "0x30644e72e131a029b85045b68181585d2833e84879b9709143e1f593f0000000",
+   "aspClient": "0x30644e72e131a029b85045b68181585d2833e84879b9709143e1f593f0000000"
+  },
+  {
+   "input": "21888242871839275222246405745257275088548364400416034343698204186575808495617",
+   "httpGetLeaves": "0x30644e72e131a029b85045b68181585d2833e84879b9709143e1f593f0000001",
+   "aspClient": "0x30644e72e131a029b85045b68181585d2833e84879b9709143e1f593f0000001"
+  },
+  {
+   "input": "21888242871839275222246405745257275088548364400416034343698204186575808495622",
+   "httpGetLeaves": "0x30644e72e131a029b85045b68181585d2833e84879b9709143e1f593f0000006",
+   "aspClient": "0x30644e72e131a029b85045b68181585d2833e84879b9709143e1f593f0000006"
+  },
+  {
+   "input": "0b101",
+   "httpGetLeaves": "0x0000000000000000000000000000000000000000000000000000000000000005",
+   "aspClient": "0x0000000000000000000000000000000000000000000000000000000000000005"
+  },
+  {
+   "input": "0o17",
+   "httpGetLeaves": "0x000000000000000000000000000000000000000000000000000000000000000f",
+   "aspClient": "0x000000000000000000000000000000000000000000000000000000000000000f"
+  },
+  {
+   "input": null,
+   "httpGetLeaves": {
+    "error": "ASPUnavailable: ASP unavailable: Invalid argument type in ToBigInt operation"
+   },
+   "aspClient": {
+    "error": "ASPUnavailable: ASP unavailable: All providers failed: ASP unavailable: Invalid argument type in ToBigInt operation"
+   }
+  }
+ ],
+ "rootCheck": {
+  "goodRoot": "13816780880028945690020260331303642730075999758909899334839547418969502592169",
+  "match": {
+   "leaves": [
+    "1",
+    "2",
+    "3"
+   ],
+   "registryReads": 1
+  },
+  "matchSecondCallWithinTtlRegistryReads": 1,
+  "staleCacheThenFresh": {
+   "ok": 3,
+   "registryReads": 2
+  },
+  "mismatch": {
+   "error": "ASPUnavailable: ASP unavailable: All providers failed: ASP unavailable: ASP leaves root mismatch: expected 0x3e7, got 0x1e8c05563aa22ff357008db7a754ea0404695de07b950ce845b872a8bcff2ca9 over 3 leaves",
+   "registryReads": 2
+  },
+  "reordered": {
+   "error": "ASPUnavailable: ASP unavailable: All providers failed: ASP unavailable: ASP leaves root mismatch: expected 0x1e8c05563aa22ff357008db7a754ea0404695de07b950ce845b872a8bcff2ca9, got 0x2ed067b77fe920e082a1314755535ded397f91846fe04346639632459fb53951 over 3 leaves"
+  },
+  "emptyVsNonzeroRoot": {
+   "error": "ASPUnavailable: ASP unavailable: All providers failed: ASP unavailable: ASP leaves root mismatch: expected 0x1e8c05563aa22ff357008db7a754ea0404695de07b950ce845b872a8bcff2ca9, got 0x0 over 0 leaves"
+  },
+  "emptyVsZeroRoot": {
+   "accepted": 0
+  },
+  "registryReverts": {
+   "error": "ASPUnavailable: ASP unavailable: All providers failed: execution reverted: ASPRegistry_EmptyAssociationSet()"
+  },
+  "tooManyLeaves": {
+   "n": 262145,
+   "error": "ASPUnavailable: ASP unavailable: All providers failed: ASP unavailable: ASP returned 262145 leaves, exceeds the maximum of 262144",
+   "registryReads": 0
+  },
+  "duplicates": {
+   "accepted": [
+    "1",
+    "2",
+    "1"
+   ],
+   "root": "12088073348415189773284797960953451228289576897886300888968946703064568742493"
+  },
+  "unreducedLeafRoot": {
+   "reduced": "21007229687521157814825902919006068496120320911167801732994749038798743998593",
+   "unreduced": "21007229687521157814825902919006068496120320911167801732994749038798743998593",
+   "equal": true
+  },
+  "fallbackToSecondProvider": {
+   "leaves": [
+    "1",
+    "2",
+    "3"
+   ],
+   "registryReads": 2
+  }
+ },
+ "proofs": {
+  "labels": [
+   "11",
+   "22",
+   "33",
+   "44",
+   "55"
+  ],
+  "leaves": [
+   "1979475358490882782695234604362398132934050455360496620085373760138828661113",
+   "14936247605330213026011687832628508934951818973849811228532214613326116743574",
+   "6089164006278979997064988404053639565226149319626268946296635412467235768175",
+   "944210591924524960699367252385025357816569597760145946972314960597502103370",
+   "15462074260847163577264956791931614193487910243911962182259882551293050581474"
+  ],
+  "root": "2242374620122167785968849135412000838852015092650489062946638596597566495321",
+  "proofs": [
+   {
+    "label": "11",
+    "leafPosition": 0,
+    "labelHash": "1979475358490882782695234604362398132934050455360496620085373760138828661113",
+    "index": 0,
+    "depth": 3,
+    "siblings": [
+     "14936247605330213026011687832628508934951818973849811228532214613326116743574",
+     "5903205309316973943535550042150768263809469060693271622770717961452492910896",
+     "15462074260847163577264956791931614193487910243911962182259882551293050581474"
+    ],
+    "paddedSiblings": [
+     "14936247605330213026011687832628508934951818973849811228532214613326116743574",
+     "5903205309316973943535550042150768263809469060693271622770717961452492910896",
+     "15462074260847163577264956791931614193487910243911962182259882551293050581474",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0"
+    ],
+    "root": "2242374620122167785968849135412000838852015092650489062946638596597566495321"
+   },
+   {
+    "label": "22",
+    "leafPosition": 1,
+    "labelHash": "14936247605330213026011687832628508934951818973849811228532214613326116743574",
+    "index": 1,
+    "depth": 3,
+    "siblings": [
+     "1979475358490882782695234604362398132934050455360496620085373760138828661113",
+     "5903205309316973943535550042150768263809469060693271622770717961452492910896",
+     "15462074260847163577264956791931614193487910243911962182259882551293050581474"
+    ],
+    "paddedSiblings": [
+     "1979475358490882782695234604362398132934050455360496620085373760138828661113",
+     "5903205309316973943535550042150768263809469060693271622770717961452492910896",
+     "15462074260847163577264956791931614193487910243911962182259882551293050581474",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0"
+    ],
+    "root": "2242374620122167785968849135412000838852015092650489062946638596597566495321"
+   },
+   {
+    "label": "33",
+    "leafPosition": 2,
+    "labelHash": "6089164006278979997064988404053639565226149319626268946296635412467235768175",
+    "index": 2,
+    "depth": 3,
+    "siblings": [
+     "944210591924524960699367252385025357816569597760145946972314960597502103370",
+     "506952089557660611143169613371890445783724292566211651668393617728459486427",
+     "15462074260847163577264956791931614193487910243911962182259882551293050581474"
+    ],
+    "paddedSiblings": [
+     "944210591924524960699367252385025357816569597760145946972314960597502103370",
+     "506952089557660611143169613371890445783724292566211651668393617728459486427",
+     "15462074260847163577264956791931614193487910243911962182259882551293050581474",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0"
+    ],
+    "root": "2242374620122167785968849135412000838852015092650489062946638596597566495321"
+   },
+   {
+    "label": "44",
+    "leafPosition": 3,
+    "labelHash": "944210591924524960699367252385025357816569597760145946972314960597502103370",
+    "index": 3,
+    "depth": 3,
+    "siblings": [
+     "6089164006278979997064988404053639565226149319626268946296635412467235768175",
+     "506952089557660611143169613371890445783724292566211651668393617728459486427",
+     "15462074260847163577264956791931614193487910243911962182259882551293050581474"
+    ],
+    "paddedSiblings": [
+     "6089164006278979997064988404053639565226149319626268946296635412467235768175",
+     "506952089557660611143169613371890445783724292566211651668393617728459486427",
+     "15462074260847163577264956791931614193487910243911962182259882551293050581474",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0"
+    ],
+    "root": "2242374620122167785968849135412000838852015092650489062946638596597566495321"
+   },
+   {
+    "label": "55",
+    "leafPosition": 4,
+    "labelHash": "15462074260847163577264956791931614193487910243911962182259882551293050581474",
+    "index": 1,
+    "depth": 1,
+    "siblings": [
+     "9631428795162404395753140309810294961871348072720705774743129922969822967654"
+    ],
+    "paddedSiblings": [
+     "9631428795162404395753140309810294961871348072720705774743129922969822967654",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0"
+    ],
+    "root": "2242374620122167785968849135412000838852015092650489062946638596597566495321"
+   }
+  ],
+  "duplicateFirstIndex": 0,
+  "notInSet": "LabelNotInSet: Label not in set: Leaf 0x011e70075d2f41deacf19a385a674c5a2582d52b83d05f42a27bdf19dd352433 not found in tree"
+ },
+ "ipfs": {
+  "rawCid": "bafkreiedbhrnb6kgdqdxjdo33up5cqmpelsi4dvbalibh4nusgyswj3kci",
+  "ok": {
+   "leaves": [
+    "1",
+    "2",
+    "3"
+   ],
+   "calls": [
+    {
+     "method": "getBinary",
+     "url": "https://gw.example/ipfs/bafkreiedbhrnb6kgdqdxjdo33up5cqmpelsi4dvbalibh4nusgyswj3kci"
+    }
+   ]
+  },
+  "tampered": "IPFSFetchFailed: IPFS fetch failed: SHA-256 mismatch for CID \"bafkreiedbhrnb6kgdqdxjdo33up5cqmpelsi4dvbalibh4nusgyswj3kci\": expected 8309e2d0f9461c07748ddbdd1fd1418f22e48e0ea102d013f1b491b12b276a12, got 18b1ba5a3764572f1bf0891c6fb34110aa097dbde1ac29c8f87253b1d515f395",
+  "sepoliaCidString": "eEEeeeeEEEeeeEEEeeeeeeEEEeEEEeEEEeeeeeEEEeEEEEEeEeee",
+  "sepoliaCid": "InvalidCIDFormat: Failed to parse CID \"eEEeeeeEEEeeeEEEeeeeeeEEEeEEEeEEEeeeeeEEEeEEEEEeEeee\": To parse non base32, base36 or base58btc encoded CID multibase decoder must be provided",
+  "getLabelStatus": "ASPUnavailable: ASP unavailable: getLabelStatus is not supported via IPFS",
+  "getASPPublicKey": "ASPUnavailable: ASP unavailable: getASPPublicKey is not supported via IPFS",
+  "getEventSnapshot": "ASPUnavailable: ASP unavailable: getEventSnapshot is not supported via IPFS",
+  "getNoteEvents": "ASPUnavailable: ASP unavailable: getNoteEvents is not supported via IPFS",
+  "dagPb": "CIDDigestMismatch: SHA-256 mismatch for CID \"QmNd4i6e1KPn477z7z56Q7renCgJj95d3t7EgiyZsfpGta\": expected 04346dfe714bb9f0e01bacd28c5dea055549668b4989343735f8b66745c40ec3, got 8309e2d0f9461c07748ddbdd1fd1418f22e48e0ea102d013f1b491b12b276a12"
+ },
+ "liveSepolia": {
+  "source": "GET https://api-dev.0xbow.io/association-set/leaves?chainId=11155111&entrypoint=0xEB3e3961008952348445513e418ad6F43C23ca9a (saved 2026-11-11)",
+  "onchainLatestASPRoot": "17487514550067157293656329672022830043945803744856628088503653484412345835037",
+  "count": 27930,
+  "strictlyAscending": true,
+  "sdkVerdict": {
+   "accepted": 27930
+  },
+  "sdkMillis": 1465,
+  "reversedOrderRoot": "13726928600473977446264262622119663146280451622857208080541472799622311938008",
+  "first3": [
+   "1294481605360700362674636565761360691678946899697205382196731468441313402",
+   "1536135753704397878299540243670289349597823267811799160856358032340155674",
+   "1562041130362828376965729469196356707641915881535452463114728100356904147"
+  ],
+  "last3": [
+   "21885374174963949999394327694116951870565611803200717768535768930188064521482",
+   "21886261732572260980053784482769919107539427542691678869530477097670533092012",
+   "21887854835556218445470914043239064631364333976471923634858929718980103019447"
+  ]
+ },
+ "adversarial": {
+  "leaves": [
+   "0x0000000000000000000000000000000000000000000000000000000000000001",
+   "0x0000000000000000000000000000000000000000000000000000000000000002"
+  ],
+  "pk": "0x18656ba6d7862cb11d995afe20bf8761edee05ec28aa29bfbcf31ebd19dede71",
+  "badJsonErr": "HTTPRequestFailed: JSON Parse error: Expected '}'",
+  "badJsonAttempts": 4,
+  "runtime": "bun 1.4.3",
+  "wire": [
+   {
+    "url": "/association-set/leaves?chainId=11155111&entrypoint=0xEB3e3961008952348445513e418ad6F43C23ca9a",
+    "headers": {
+     "content-type": "application/json",
+     "connection": "keep-alive",
+     "user-agent": "Bun/1.4.3",
+     "accept": "*/*",
+     "host": "127.0.0.1:61692",
+     "accept-encoding": "gzip, deflate, br, zstd"
+    }
+   },
+   {
+    "url": "/public-key",
+    "headers": {
+     "content-type": "application/json",
+     "connection": "keep-alive",
+     "user-agent": "Bun/1.4.3",
+     "accept": "*/*",
+     "host": "127.0.0.1:61692",
+     "accept-encoding": "gzip, deflate, br, zstd"
+    }
+   }
+  ],
+  "cidCodecs": {
+   "cidRaw": "bafkreiedbhrnb6kgdqdxjdo33up5cqmpelsi4dvbalibh4nusgyswj3kci",
+   "raw": "accepted",
+   "cidJson": "bagaaieraqme6fuhziyoao5en3por7ukbr4rojdqouebnae7rwsi3ckzhnija",
+   "json": "accepted",
+   "cidDagJson": "baguqeeraqme6fuhziyoao5en3por7ukbr4rojdqouebnae7rwsi3ckzhnija",
+   "dagJson": "accepted",
+   "cidDagPbSameDigest": "bafybeiedbhrnb6kgdqdxjdo33up5cqmpelsi4dvbalibh4nusgyswj3kci",
+   "dagPbSameDigest": "accepted",
+   "cidV0SameDigest": "QmXAAruF3xtSsr6A6aWU6qbuVoXdkFZVW9SFv26Qq6WqUV",
+   "v0SameDigest": "accepted"
+  },
+  "ipfsPlaceholder": "InvalidASPCID: ASP unavailable: Invalid ASP CID: Failed to parse CID \"eEEeeeeEEEeeeEEEeeeeeeEEEeEEEeEEEeeeeeEEEeEEEEEeEeee\": To parse non base32, base36 or base58btc encoded CID multibase decoder must be provided",
+  "ipfsPlaceholderFetchedFirst": [
+   "https://gw.example/ipfs/eEEeeeeEEEeeeEEEeeeeeeEEEeEEEeEEEeeeeeEEEeEEEEEeEeee"
+  ],
+  "ipfsJsonCodecLeaves": [
+   "0x0000000000000000000000000000000000000000000000000000000000000001",
+   "0x0000000000000000000000000000000000000000000000000000000000000002",
+   "0x0000000000000000000000000000000000000000000000000000000000000003"
+  ],
+  "http_noLeaves": "ASPUnavailable: ASP unavailable: undefined is not an object (evaluating '(await this.httpClient.get(`${this.aspUrl}/association-set/leaves?chainId=${this.chainId}&entrypoint=${this.entrypointAddress}`, NO_STORE)).leaves.map')",
+  "http_leavesString": "ASPUnavailable: ASP unavailable: (await this.httpClient.get(`${this.aspUrl}/association-set/leaves?chainId=${this.chainId}&entrypoint=${this.entrypointAddress}`, NO_STORE)).leaves.map is not a function. (In '(await this.httpClient.get(`${this.aspUrl}/association-set/leaves?chainId=${this.chainId}&entrypoint=${this.entrypointAddress}`, NO_STORE)).leaves.map((leaf) => bigintToHex(BigInt(leaf)))', '(await this.httpClient.get(`${this.aspUrl}/association-set/leaves?chainId=${this.chainId}&entrypoint=${this.entrypointAddress}`, NO_STORE)).leaves.map' is undefined)",
+  "http_leavesObj": "ASPUnavailable: ASP unavailable: (await this.httpClient.get(`${this.aspUrl}/association-set/leaves?chainId=${this.chainId}&entrypoint=${this.entrypointAddress}`, NO_STORE)).leaves.map is not a function. (In '(await this.httpClient.get(`${this.aspUrl}/association-set/leaves?chainId=${this.chainId}&entrypoint=${this.entrypointAddress}`, NO_STORE)).leaves.map((leaf) => bigintToHex(BigInt(leaf)))', '(await this.httpClient.get(`${this.aspUrl}/association-set/leaves?chainId=${this.chainId}&entrypoint=${this.entrypointAddress}`, NO_STORE)).leaves.map' is undefined)",
+  "http_extraField": [
+   "0x0000000000000000000000000000000000000000000000000000000000000001"
+  ]
+ },
+ "nodeHeaders": {
+  "runtime": "v22.23.2",
+  "seen": [
+   {
+    "url": "/association-set/leaves?chainId=11155111&entrypoint=0xEB3e3961008952348445513e418ad6F43C23ca9a",
+    "headers": {
+     "host": "127.0.0.1:62053",
+     "connection": "keep-alive",
+     "content-type": "application/json",
+     "accept": "*/*",
+     "accept-language": "*",
+     "sec-fetch-mode": "cors",
+     "user-agent": "node",
+     "pragma": "no-cache",
+     "cache-control": "no-cache",
+     "accept-encoding": "gzip, deflate"
+    }
+   },
+   {
+    "url": "/public-key",
+    "headers": {
+     "host": "127.0.0.1:62053",
+     "connection": "keep-alive",
+     "content-type": "application/json",
+     "accept": "*/*",
+     "accept-language": "*",
+     "sec-fetch-mode": "cors",
+     "user-agent": "node",
+     "accept-encoding": "gzip, deflate"
+    }
+   }
+  ]
+ }
+}

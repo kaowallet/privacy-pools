@@ -1,0 +1,17 @@
+Fixtures of the offline tests (cargo test). Each file is runtime code as `0x…` hex, one per circuit.
+
+local-v1.0.2-verifiers/<circuit>.code (27)
+  eth_getCode of the 27 verifiers a local deploy wires into the PoolVault (depositVerifier(),
+  ragequitVerifier(), verifiers(keccak256(abi.encode(n, m)))): setup.sh + deploy.sh on anvil 1.7.1,
+  monorepo v1.0.2 (1ee57b03a7a6a26a4bb70e9b3b49a4ca7fe2f6da) compiled with solc 0.8.32 via-IR,
+  optimizer_runs 10000, prague; verifiers rendered from crates/privacy-pools/artifacts/v2/*.vkey.json
+  (sha256 == verifiers.SHA256SUMS == upstream LFS oids). Captured with
+  `anvil-lifecycle-v2 check --dump-code <dir>` on 2026-11-11. Regenerate the same way.
+
+sepolia-v9-verifiers/<circuit>.code (27) + verifiers.txt
+  Read-only Sepolia JSON-RPC (https://sepolia.gateway.tenderly.co), block 12113694, 2026-11-11:
+  PoolVault 0x09b94d3127019298757A6ceeB7911922085f7C01 depositVerifier(), ragequitVerifier(),
+  verifiers(keccak256(abi.encode(n, m))) -> verifiers.txt (circuit, address, router selector);
+  eth_getCode of each -> <circuit>.code. Byte-equal to spec4/rpc/*.code (fetched 2026-11-11 for the
+  stage-4 specs). These are the v9 dev-key verifiers: only the 4 vk_gamma_2 constants (the BN254 G2
+  generator, shared by every snarkjs setup) of the ceremony keys appear in them.

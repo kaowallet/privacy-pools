@@ -1,0 +1,545 @@
+{
+ "source": "validation/differential-v2/flow-vectors/asp_schema_vectors.ts: real @0xbow/privacy-pools-v2-sdk@1.0.2 HttpASPDataProvider / ASPClient / IpfsASPDataProvider / verifyBytesAgainstCID with in-process fakes (no network)",
+ "sdk": "@0xbow/privacy-pools-v2-sdk@1.0.2",
+ "entrypoint": "0xEB3e3961008952348445513e418ad6F43C23ca9a",
+ "urls": [
+  {
+   "base": "https://asp.example",
+   "leaves": "https://asp.example/association-set/leaves?chainId=11155111&entrypoint=0xEB3e3961008952348445513e418ad6F43C23ca9a",
+   "leavesOptions": {
+    "cache": "no-store"
+   },
+   "publicKey": "https://asp.example/public-key",
+   "publicKeyOptions": null
+  },
+  {
+   "base": "https://asp.example/",
+   "leaves": "https://asp.example/association-set/leaves?chainId=11155111&entrypoint=0xEB3e3961008952348445513e418ad6F43C23ca9a",
+   "leavesOptions": {
+    "cache": "no-store"
+   },
+   "publicKey": "https://asp.example/public-key",
+   "publicKeyOptions": null
+  },
+  {
+   "base": "https://asp.example/api/v2/",
+   "leaves": "https://asp.example/api/v2/association-set/leaves?chainId=11155111&entrypoint=0xEB3e3961008952348445513e418ad6F43C23ca9a",
+   "leavesOptions": {
+    "cache": "no-store"
+   },
+   "publicKey": "https://asp.example/api/v2/public-key",
+   "publicKeyOptions": null
+  },
+  {
+   "base": "http://127.0.0.1:8080/",
+   "leaves": "http://127.0.0.1:8080/association-set/leaves?chainId=11155111&entrypoint=0xEB3e3961008952348445513e418ad6F43C23ca9a",
+   "leavesOptions": {
+    "cache": "no-store"
+   },
+   "publicKey": "http://127.0.0.1:8080/public-key",
+   "publicKeyOptions": null
+  }
+ ],
+ "publicKey": [
+  {
+   "body": "{\"publicKey\":\"0x18656ba6d7862cb11d995afe20bf8761edee05ec28aa29bfbcf31ebd19dede71\"}",
+   "sdk": {
+    "ok": "0x18656ba6d7862cb11d995afe20bf8761edee05ec28aa29bfbcf31ebd19dede71"
+   }
+  },
+  {
+   "body": "{\"publicKey\":\"0x18656BA6D7862CB11D995AFE20BF8761EDEE05EC28AA29BFBCF31EBD19DEDE71\"}",
+   "sdk": {
+    "ok": "0x18656ba6d7862cb11d995afe20bf8761edee05ec28aa29bfbcf31ebd19dede71"
+   }
+  },
+  {
+   "body": "{\"publicKey\":\"0x18656ba6d7862cb11d995afe20bf8761edee05ec28aa29bfbcf31ebd19dede71\",\"extra\":1}",
+   "sdk": {
+    "ok": "0x18656ba6d7862cb11d995afe20bf8761edee05ec28aa29bfbcf31ebd19dede71"
+   }
+  },
+  {
+   "body": "{\"publicKey\":\"0x0000000000000000000000000000000000000000000000000000000000000000\"}",
+   "sdk": {
+    "error": "ASPUnavailable: ASP unavailable: [\n  {\n    \"code\": \"custom\",\n    \"message\": \"X25519 public key must not be the all-zero point\",\n    \"path\": [\n      \"publicKey\"\n    ]\n  }\n]"
+   }
+  },
+  {
+   "body": "{\"publicKey\":\"0x11111111111111111111111111111111111111111111111111111111111111\"}",
+   "sdk": {
+    "error": "ASPUnavailable: ASP unavailable: [\n  {\n    \"code\": \"custom\",\n    \"message\": \"must be 32 bytes, got 31\",\n    \"path\": [\n      \"publicKey\"\n    ]\n  }\n]"
+   }
+  },
+  {
+   "body": "{\"publicKey\":\"0x111111111111111111111111111111111111111111111111111111111111111111\"}",
+   "sdk": {
+    "error": "ASPUnavailable: ASP unavailable: [\n  {\n    \"code\": \"custom\",\n    \"message\": \"must be 32 bytes, got 33\",\n    \"path\": [\n      \"publicKey\"\n    ]\n  }\n]"
+   }
+  },
+  {
+   "body": "{\"publicKey\":\"1111111111111111111111111111111111111111111111111111111111111111\"}",
+   "sdk": {
+    "error": "ASPUnavailable: ASP unavailable: [\n  {\n    \"origin\": \"string\",\n    \"code\": \"invalid_format\",\n    \"format\": \"regex\",\n    \"pattern\": \"/^0x[0-9a-fA-F]+$/\",\n    \"path\": [\n      \"publicKey\"\n    ],\n    \"message\": \"Must represent a valid hexadecimal integer value with 0x prefix\"\n  }\n]"
+   }
+  },
+  {
+   "body": "{\"publicKey\":\"0X1111111111111111111111111111111111111111111111111111111111111111\"}",
+   "sdk": {
+    "error": "ASPUnavailable: ASP unavailable: [\n  {\n    \"origin\": \"string\",\n    \"code\": \"invalid_format\",\n    \"format\": \"regex\",\n    \"pattern\": \"/^0x[0-9a-fA-F]+$/\",\n    \"path\": [\n      \"publicKey\"\n    ],\n    \"message\": \"Must represent a valid hexadecimal integer value with 0x prefix\"\n  }\n]"
+   }
+  },
+  {
+   "body": "{\"publicKey\":\"0x111111111111111111111111111111111111111111111111111111111111111\"}",
+   "sdk": {
+    "error": "ASPUnavailable: ASP unavailable: Uint8Array.fromHex requires a string of even length"
+   }
+  },
+  {
+   "body": "{\"publicKey\":\"0xzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\"}",
+   "sdk": {
+    "error": "ASPUnavailable: ASP unavailable: [\n  {\n    \"origin\": \"string\",\n    \"code\": \"invalid_format\",\n    \"format\": \"regex\",\n    \"pattern\": \"/^0x[0-9a-fA-F]+$/\",\n    \"path\": [\n      \"publicKey\"\n    ],\n    \"message\": \"Must represent a valid hexadecimal integer value with 0x prefix\"\n  },\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"publicKey\"\n    ],\n    \"message\": \"Must represent a valid hexadecimal bigint value with 0x prefix\"\n  }\n]"
+   }
+  },
+  {
+   "body": "{\"publicKey\":\"\"}",
+   "sdk": {
+    "error": "ASPUnavailable: ASP unavailable: [\n  {\n    \"origin\": \"string\",\n    \"code\": \"invalid_format\",\n    \"format\": \"regex\",\n    \"pattern\": \"/^0x[0-9a-fA-F]+$/\",\n    \"path\": [\n      \"publicKey\"\n    ],\n    \"message\": \"Must represent a valid hexadecimal integer value with 0x prefix\"\n  },\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"publicKey\"\n    ],\n    \"message\": \"Must represent a valid hexadecimal bigint value with 0x prefix\"\n  }\n]"
+   }
+  },
+  {
+   "body": "{\"publicKey\":null}",
+   "sdk": {
+    "error": "ASPUnavailable: ASP unavailable: [\n  {\n    \"expected\": \"string\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"publicKey\"\n    ],\n    \"message\": \"Invalid input: expected string, received null\"\n  }\n]"
+   }
+  },
+  {
+   "body": "{\"publicKey\":12}",
+   "sdk": {
+    "error": "ASPUnavailable: ASP unavailable: [\n  {\n    \"expected\": \"string\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"publicKey\"\n    ],\n    \"message\": \"Invalid input: expected string, received number\"\n  }\n]"
+   }
+  },
+  {
+   "body": "{\"key\":\"0x1111111111111111111111111111111111111111111111111111111111111111\"}",
+   "sdk": {
+    "error": "ASPUnavailable: ASP unavailable: [\n  {\n    \"expected\": \"string\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"publicKey\"\n    ],\n    \"message\": \"Invalid input: expected string, received undefined\"\n  }\n]"
+   }
+  },
+  {
+   "body": "[]",
+   "sdk": {
+    "error": "ASPUnavailable: ASP unavailable: [\n  {\n    \"expected\": \"object\",\n    \"code\": \"invalid_type\",\n    \"path\": [],\n    \"message\": \"Invalid input: expected object, received array\"\n  }\n]"
+   }
+  },
+  {
+   "body": "\"0x1111111111111111111111111111111111111111111111111111111111111111\"",
+   "sdk": {
+    "error": "ASPUnavailable: ASP unavailable: [\n  {\n    \"expected\": \"object\",\n    \"code\": \"invalid_type\",\n    \"path\": [],\n    \"message\": \"Invalid input: expected object, received string\"\n  }\n]"
+   }
+  },
+  {
+   "body": "{\"publicKey\":\"0x1111111111111111111111111111111111111111111111111111111111111111\"",
+   "sdk": {
+    "error": "json: SyntaxError: JSON Parse error: Expected '}'"
+   }
+  }
+ ],
+ "labelStatus": [
+  {
+   "body": "{\"status\":\"approved\"}",
+   "sdk": {
+    "ok": {
+     "status": "approved"
+    }
+   }
+  },
+  {
+   "body": "{\"status\":\"pending\"}",
+   "sdk": {
+    "ok": {
+     "status": "pending"
+    }
+   }
+  },
+  {
+   "body": "{\"status\":\"rejected\"}",
+   "sdk": {
+    "ok": {
+     "status": "rejected"
+    }
+   }
+  },
+  {
+   "body": "{\"status\":\"poi_required\"}",
+   "sdk": {
+    "ok": {
+     "status": "poi_required"
+    }
+   }
+  },
+  {
+   "body": "{\"status\":\"unknown\"}",
+   "sdk": {
+    "ok": {
+     "status": "unknown"
+    }
+   }
+  },
+  {
+   "body": "{\"status\":\"approved\",\"timestamp\":1700000000}",
+   "sdk": {
+    "ok": {
+     "status": "approved",
+     "timestamp": 1700000000
+    }
+   }
+  },
+  {
+   "body": "{\"status\":\"approved\",\"timestamp\":0}",
+   "sdk": {
+    "ok": {
+     "status": "approved",
+     "timestamp": 0
+    }
+   }
+  },
+  {
+   "body": "{\"status\":\"approved\",\"timestamp\":9007199254740991}",
+   "sdk": {
+    "ok": {
+     "status": "approved",
+     "timestamp": 9007199254740991
+    }
+   }
+  },
+  {
+   "body": "{\"status\":\"approved\",\"timestamp\":9007199254740992}",
+   "sdk": {
+    "error": "ASPUnavailable: ASP unavailable: [\n  {\n    \"code\": \"too_big\",\n    \"maximum\": 9007199254740991,\n    \"note\": \"Integers must be within the safe integer range.\",\n    \"origin\": \"int\",\n    \"inclusive\": true,\n    \"path\": [\n      \"timestamp\"\n    ],\n    \"message\": \"Too big: expected int to be <=9007199254740991\"\n  }\n]"
+   }
+  },
+  {
+   "body": "{\"status\":\"approved\",\"timestamp\":-1}",
+   "sdk": {
+    "error": "ASPUnavailable: ASP unavailable: [\n  {\n    \"origin\": \"number\",\n    \"code\": \"too_small\",\n    \"minimum\": 0,\n    \"inclusive\": true,\n    \"path\": [\n      \"timestamp\"\n    ],\n    \"message\": \"Too small: expected number to be >=0\"\n  }\n]"
+   }
+  },
+  {
+   "body": "{\"status\":\"approved\",\"timestamp\":1.5}",
+   "sdk": {
+    "error": "ASPUnavailable: ASP unavailable: [\n  {\n    \"expected\": \"int\",\n    \"format\": \"safeint\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"timestamp\"\n    ],\n    \"message\": \"Invalid input: expected int, received number\"\n  }\n]"
+   }
+  },
+  {
+   "body": "{\"status\":\"approved\",\"timestamp\":\"1700000000\"}",
+   "sdk": {
+    "error": "ASPUnavailable: ASP unavailable: [\n  {\n    \"expected\": \"number\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"timestamp\"\n    ],\n    \"message\": \"Invalid input: expected number, received string\"\n  }\n]"
+   }
+  },
+  {
+   "body": "{\"status\":\"approved\",\"timestamp\":null}",
+   "sdk": {
+    "error": "ASPUnavailable: ASP unavailable: [\n  {\n    \"expected\": \"number\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"timestamp\"\n    ],\n    \"message\": \"Invalid input: expected number, received null\"\n  }\n]"
+   }
+  },
+  {
+   "body": "{\"status\":\"APPROVED\"}",
+   "sdk": {
+    "error": "ASPUnavailable: ASP unavailable: [\n  {\n    \"code\": \"invalid_value\",\n    \"values\": [\n      \"pending\",\n      \"approved\",\n      \"rejected\",\n      \"poi_required\",\n      \"unknown\"\n    ],\n    \"path\": [\n      \"status\"\n    ],\n    \"message\": \"Invalid option: expected one of \\\"pending\\\"|\\\"approved\\\"|\\\"rejected\\\"|\\\"poi_required\\\"|\\\"unknown\\\"\"\n  }\n]"
+   }
+  },
+  {
+   "body": "{\"status\":\"active\"}",
+   "sdk": {
+    "error": "ASPUnavailable: ASP unavailable: [\n  {\n    \"code\": \"invalid_value\",\n    \"values\": [\n      \"pending\",\n      \"approved\",\n      \"rejected\",\n      \"poi_required\",\n      \"unknown\"\n    ],\n    \"path\": [\n      \"status\"\n    ],\n    \"message\": \"Invalid option: expected one of \\\"pending\\\"|\\\"approved\\\"|\\\"rejected\\\"|\\\"poi_required\\\"|\\\"unknown\\\"\"\n  }\n]"
+   }
+  },
+  {
+   "body": "{\"status\":null}",
+   "sdk": {
+    "error": "ASPUnavailable: ASP unavailable: [\n  {\n    \"code\": \"invalid_value\",\n    \"values\": [\n      \"pending\",\n      \"approved\",\n      \"rejected\",\n      \"poi_required\",\n      \"unknown\"\n    ],\n    \"path\": [\n      \"status\"\n    ],\n    \"message\": \"Invalid option: expected one of \\\"pending\\\"|\\\"approved\\\"|\\\"rejected\\\"|\\\"poi_required\\\"|\\\"unknown\\\"\"\n  }\n]"
+   }
+  },
+  {
+   "body": "{}",
+   "sdk": {
+    "error": "ASPUnavailable: ASP unavailable: [\n  {\n    \"code\": \"invalid_value\",\n    \"values\": [\n      \"pending\",\n      \"approved\",\n      \"rejected\",\n      \"poi_required\",\n      \"unknown\"\n    ],\n    \"path\": [\n      \"status\"\n    ],\n    \"message\": \"Invalid option: expected one of \\\"pending\\\"|\\\"approved\\\"|\\\"rejected\\\"|\\\"poi_required\\\"|\\\"unknown\\\"\"\n  }\n]"
+   }
+  },
+  {
+   "body": "{\"status\":\"approved\",\"extra\":true}",
+   "sdk": {
+    "ok": {
+     "status": "approved"
+    }
+   }
+  },
+  {
+   "body": "[]",
+   "sdk": {
+    "error": "ASPUnavailable: ASP unavailable: [\n  {\n    \"expected\": \"object\",\n    \"code\": \"invalid_type\",\n    \"path\": [],\n    \"message\": \"Invalid input: expected object, received array\"\n  }\n]"
+   }
+  }
+ ],
+ "leavesChainRoot": "13816780880028945690020260331303642730075999758909899334839547418969502592169",
+ "leaves": [
+  {
+   "body": "{\"leaves\":[\"1\",\"2\",\"3\"]}",
+   "sdk": {
+    "ok": [
+     "1",
+     "2",
+     "3"
+    ]
+   }
+  },
+  {
+   "body": " { \"leaves\" : [ \"1\" , \"2\" , \"3\" ] } ",
+   "sdk": {
+    "ok": [
+     "1",
+     "2",
+     "3"
+    ]
+   }
+  },
+  {
+   "body": "{\"leaves\":[\"0x1\",\"0x02\",\"0x0000000000000000000000000000000000000000000000000000000000000003\"]}",
+   "sdk": {
+    "ok": [
+     "1",
+     "2",
+     "3"
+    ]
+   }
+  },
+  {
+   "body": "{\"leaves\":[\"1\",\"2\",\"3\"],\"root\":\"x\",\"count\":3}",
+   "sdk": {
+    "ok": [
+     "1",
+     "2",
+     "3"
+    ]
+   }
+  },
+  {
+   "body": "{\"leaves\":[\"1\",\"2\",\"3\"],\"leaves\":[\"1\",\"2\",\"3\"]}",
+   "sdk": {
+    "ok": [
+     "1",
+     "2",
+     "3"
+    ]
+   }
+  },
+  {
+   "body": "{\"leaves\":[1,2,3]}",
+   "sdk": {
+    "ok": [
+     "1",
+     "2",
+     "3"
+    ]
+   }
+  },
+  {
+   "body": "{\"leaves\":[\"1\",\"2\",\" 3\"]}",
+   "sdk": {
+    "ok": [
+     "1",
+     "2",
+     "3"
+    ]
+   }
+  },
+  {
+   "body": "{\"leaves\":[\"1\",\"2\",\"+3\"]}",
+   "sdk": {
+    "ok": [
+     "1",
+     "2",
+     "3"
+    ]
+   }
+  },
+  {
+   "body": "{\"leaves\":[\"1\",\"2\",\"03\"]}",
+   "sdk": {
+    "ok": [
+     "1",
+     "2",
+     "3"
+    ]
+   }
+  },
+  {
+   "body": "{\"leaves\":[\"1\",\"2\",\"0X3\"]}",
+   "sdk": {
+    "ok": [
+     "1",
+     "2",
+     "3"
+    ]
+   }
+  },
+  {
+   "body": "{\"leaves\":[\"1\",\"2\",\"0b11\"]}",
+   "sdk": {
+    "ok": [
+     "1",
+     "2",
+     "3"
+    ]
+   }
+  },
+  {
+   "body": "{\"leaves\":[\"1\",\"2\",\"\"]}",
+   "sdk": {
+    "error": "ASPUnavailable: ASP unavailable: All providers failed: ASP unavailable: ASP leaves root mismatch: expected 0x1e8c05563aa22ff357008db7a754ea0404695de07b950ce845b872a8bcff2ca9, got 0x0e6c32377014ced33b6bfb6f8f7739eca63403423b5641b379c04e27ec46871c over 3 leaves"
+   }
+  },
+  {
+   "body": "{\"leaves\":[\"1\",\"2\",\"-3\"]}",
+   "sdk": {
+    "error": "ASPUnavailable: ASP unavailable: All providers failed: Must represent a valid hexadecimal integer value with 0x prefix"
+   }
+  },
+  {
+   "body": "{\"leaves\":[\"1\",\"2\",null]}",
+   "sdk": {
+    "error": "ASPUnavailable: ASP unavailable: All providers failed: ASP unavailable: Invalid argument type in ToBigInt operation"
+   }
+  },
+  {
+   "body": "{\"leaves\":[\"1\",\"2\",\"3e0\"]}",
+   "sdk": {
+    "error": "ASPUnavailable: ASP unavailable: All providers failed: ASP unavailable: Failed to parse String to BigInt"
+   }
+  },
+  {
+   "body": "{\"leaves\":[\"1\",\"2\",\"21888242871839275222246405745257275088548364400416034343698204186575808495620\"]}",
+   "sdk": {
+    "ok": [
+     "1",
+     "2",
+     "21888242871839275222246405745257275088548364400416034343698204186575808495620"
+    ]
+   }
+  },
+  {
+   "body": "{\"leaves\":\"1,2,3\"}",
+   "sdk": {
+    "error": "ASPUnavailable: ASP unavailable: All providers failed: ASP unavailable: (await this.httpClient.get(`${this.aspUrl}/association-set/leaves?chainId=${this.chainId}&entrypoint=${this.entrypointAddress}`, NO_STORE)).leaves.map is not a function. (In '(await this.httpClient.get(`${this.aspUrl}/association-set/leaves?chainId=${this.chainId}&entrypoint=${this.entrypointAddress}`, NO_STORE)).leaves.map((leaf) => bigintToHex(BigInt(leaf)))', '(await this.httpClient.get(`${this.aspUrl}/association-set/leaves?chainId=${this.chainId}&entrypoint=${this.entrypointAddress}`, NO_STORE)).leaves.map' is undefined)"
+   }
+  },
+  {
+   "body": "{\"leaves\":{\"0\":\"1\"}}",
+   "sdk": {
+    "error": "ASPUnavailable: ASP unavailable: All providers failed: ASP unavailable: (await this.httpClient.get(`${this.aspUrl}/association-set/leaves?chainId=${this.chainId}&entrypoint=${this.entrypointAddress}`, NO_STORE)).leaves.map is not a function. (In '(await this.httpClient.get(`${this.aspUrl}/association-set/leaves?chainId=${this.chainId}&entrypoint=${this.entrypointAddress}`, NO_STORE)).leaves.map((leaf) => bigintToHex(BigInt(leaf)))', '(await this.httpClient.get(`${this.aspUrl}/association-set/leaves?chainId=${this.chainId}&entrypoint=${this.entrypointAddress}`, NO_STORE)).leaves.map' is undefined)"
+   }
+  },
+  {
+   "body": "{\"other\":[\"1\",\"2\",\"3\"]}",
+   "sdk": {
+    "error": "ASPUnavailable: ASP unavailable: All providers failed: ASP unavailable: undefined is not an object (evaluating '(await this.httpClient.get(`${this.aspUrl}/association-set/leaves?chainId=${this.chainId}&entrypoint=${this.entrypointAddress}`, NO_STORE)).leaves.map')"
+   }
+  },
+  {
+   "body": "{\"leaves\":[]}",
+   "sdk": {
+    "error": "ASPUnavailable: ASP unavailable: All providers failed: ASP unavailable: ASP leaves root mismatch: expected 0x1e8c05563aa22ff357008db7a754ea0404695de07b950ce845b872a8bcff2ca9, got 0x0 over 0 leaves"
+   }
+  },
+  {
+   "body": "{\"leaves\":[\"1\",\"2\",\"3\"]} trailing",
+   "sdk": {
+    "error": "json: SyntaxError: JSON Parse error: Unable to parse JSON string"
+   }
+  },
+  {
+   "body": "{\"leaves\":[\"1\",\"2\",\"3\"]",
+   "sdk": {
+    "error": "json: SyntaxError: JSON Parse error: Expected '}'"
+   }
+  }
+ ],
+ "ipfs": {
+  "body": "{\"leaves\":[\"1\",\"2\",\"3\"]}",
+  "cids": [
+   {
+    "kind": "raw",
+    "cid": "bafkreifahaxjickvia2kdznrcnzkpgrxmqjotgqfvtqonnpu5xfiswratm",
+    "verifyBytesAgainstCID": "accepted",
+    "getLeaves": {
+     "ok": [
+      "1",
+      "2",
+      "3"
+     ]
+    }
+   },
+   {
+    "kind": "json",
+    "cid": "bagaaieraua4c5fajkvadjipfwejxfj42g5sbf2m2awwobzvv6tw4vck2ecnq",
+    "verifyBytesAgainstCID": "accepted",
+    "getLeaves": {
+     "ok": [
+      "1",
+      "2",
+      "3"
+     ]
+    }
+   },
+   {
+    "kind": "dagJson",
+    "cid": "baguqeeraua4c5fajkvadjipfwejxfj42g5sbf2m2awwobzvv6tw4vck2ecnq",
+    "verifyBytesAgainstCID": "accepted",
+    "getLeaves": {
+     "ok": [
+      "1",
+      "2",
+      "3"
+     ]
+    }
+   },
+   {
+    "kind": "dagPbV1SameDigest",
+    "cid": "bafybeifahaxjickvia2kdznrcnzkpgrxmqjotgqfvtqonnpu5xfiswratm",
+    "verifyBytesAgainstCID": "accepted",
+    "getLeaves": {
+     "ok": [
+      "1",
+      "2",
+      "3"
+     ]
+    }
+   },
+   {
+    "kind": "v0SameDigest",
+    "cid": "QmZ85dRTjuaJAqkfErE6kTN9wCSoQJsd99WL4ytwE5eZJS",
+    "verifyBytesAgainstCID": "accepted",
+    "getLeaves": {
+     "ok": [
+      "1",
+      "2",
+      "3"
+     ]
+    }
+   },
+   {
+    "kind": "rawBase58",
+    "cid": "zb2rhhRi7UfykqK82cDDwzPSMkchUAJ7oCN3vJQNenWzMcjWA",
+    "verifyBytesAgainstCID": "accepted",
+    "getLeaves": {
+     "ok": [
+      "1",
+      "2",
+      "3"
+     ]
+    }
+   }
+  ],
+  "tamperedRaw": "CIDDigestMismatch: SHA-256 mismatch for CID \"bafkreifahaxjickvia2kdznrcnzkpgrxmqjotgqfvtqonnpu5xfiswratm\": expected a0382e9409554034a1e5b11372a79a376412e99a05ace0e6b5f4edca895a209b, got 88b843540d31ce310aeebee666d1f304d0779c689e9e6a058f317e33d29814d7"
+ }
+}

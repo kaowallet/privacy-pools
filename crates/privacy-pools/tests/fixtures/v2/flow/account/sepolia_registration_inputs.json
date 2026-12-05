@@ -1,0 +1,18 @@
+{
+ "_source": "Live Sepolia v9 inputs of the first registration (setAuthPolicy) and its setViewingKey, copied from crates/privacy-pools/tests/fixtures/v2/sepolia_calldata.json (LIVE Sepolia v9 tx inputs (eth_getTransactionByHash, sepolia.gateway.tenderly.co), decoded with `cast calldata-decode`; verifiers = PoolVault.verifiers(key) eth_call at block 11983700, key = cast keccak(cast abi-encode f(uint256,uint256) n m))",
+ "set_auth_policy": {
+  "tx": "0x92c7d8939ae7ee4547688a133dfe8720e3454ea11d9808e7499f1344d8693844",
+  "to": "0x6d264acb9c3a7a3105c29470afe2f5f1ec203c73",
+  "from": "0xe907104f230f8acd39bea89e62492101f71b25ee",
+  "input": "0x735aeddc03c8d7f3fe383193bf373d163d1cadc317fc37fabad117234bd2d7ab2e6b7ee22466f5e860a3cd0aa91e3ba0f2505cb0c57aeaf3d833f447fee466de5cdf0ffd",
+  "auth_digest": "1711798412209514934859143837160498689226970591735542496558602049060533403362",
+  "nullifying_key_hash": "16465178142344939450242703187332359316829345241373668254234058446422117650429"
+ },
+ "set_viewing_key": {
+  "tx": "0x624c6b77c16ff517c0b0b40b1daaea2048e88b69b19a4bb3ef70814c514e8706",
+  "to": "0x6d264acb9c3a7a3105c29470afe2f5f1ec203c73",
+  "from": "0xe907104f230f8acd39bea89e62492101f71b25ee",
+  "input": "0x73897d65c1819d6e61b98552e93a090cb6b7ab571f34b140c9b76a2d3281a42881fc7f20",
+  "viewing_key": "0xc1819d6e61b98552e93a090cb6b7ab571f34b140c9b76a2d3281a42881fc7f20"
+ }
+}

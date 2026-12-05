@@ -12,6 +12,15 @@ default = ["bundled", "parallel"]
 # Embed the circuit artifacts (graph + zkey + vkey) into the binary via
 # include_bytes!. Without it, load artifacts from a directory at runtime.
 bundled = []
+# Privacy Pools v2: embed the graph + vkey of all 27 circuits (~52 MB) and the
+# zkeys of deposit, ragequit and transact_1x1 (~24 MB). The other 24 zkeys
+# (~984 MB) install into a `v2::CircuitStore`
+# directory on request. Artifacts come from `cargo xtask pull-circuits-v2`.
+partial-bundled-v2 = []
+# `v2::CircuitStore::download`: fetch missing v2 zkeys from GitHub (blocking,
+# ureq + rustls), with progress and cancellation. Pass your own `ureq::Agent`
+# (e.g. arti-ureq for Tor) via `download_with`.
+download = ["partial-bundled-v2", "dep:ureq"]
 # Multi-threaded proving (rayon). Must be a feature on THIS crate because the
 # vendored QAP witness map uses ark_std's `cfg_iter!`, which keys off the
 # invoking crate's `parallel` feature — not just the ark deps' features.
@@ -32,6 +41,22 @@ account = ["dep:bip32", "dep:bip39"]
 onchain = ["dep:alloy"]
 # The full wallet SDK: account key derivation + on-chain sync/flows.
 wallet = ["onchain", "account"]
+# Privacy Pools v2 keys (`v2::Keys`) from one EIP-712 wallet signature,
+# byte-compatible with @0xbow/privacy-pools-v2-sdk `deriveKeysFromSignature`
+# (HKDF-SHA256 tree + X25519 viewing key), and note encryption / discovery
+# (X25519 + XChaCha20-Poly1305 + RLP), sealed account exports (scrypt) and
+# ERC-5564 stealth addresses (secp256k1). Pulls hkdf, curve25519-dalek,
+# scrypt, chacha20poly1305 and k256.
+keys-v2 = [
+    "dep:hkdf",
+    "dep:curve25519-dalek",
+    "dep:chacha20poly1305",
+    "dep:scrypt",
+    "dep:k256",
+]
+# The v2 wallet flows (`v2::flow`): registration, deposit, withdraw /
+# transfer, ragequit, note status, relayer and ASP types.
+wallet-v2 = ["onchain", "keys-v2"]
 
 [dependencies]
 # Witness generation (wasmer-free).
@@ -55,6 +80,8 @@ rayon = { version = "1", optional = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 hex = { workspace = true }
+# sha256 checks of installed v2 artifacts.
+sha2 = { workspace = true }
 
 # Input-derivation helpers (commitments, Merkle proofs, context). circomlib-
 # compatible Poseidon over BN254; light-poseidon 0.4 tracks arkworks 0.5.
@@ -79,6 +106,34 @@ alloy = { version = "2.0.1", optional = true, default-features = false, features
     "rpc-types-eth",
 ] }
 
+# v2 key derivation (`keys-v2`). hkdf 0.12 reuses the hmac/digest 0.10 already in
+# the tree; curve25519-dalek 4.1 gives RFC 7748 clamped X25519 scalar mults.
+# (Both newer majors need Rust 1.85, above our MSRV.)
+hkdf = { version = "0.12", optional = true }
+curve25519-dalek = { version = "4.1", optional = true, default-features = false }
+# v2 note encryption (`keys-v2`): XChaCha20-Poly1305, as the SDK's @noble/ciphers.
+# 0.10 stays on the digest/cipher 0.10 line already in the tree (0.11 needs 1.85).
+chacha20poly1305 = { version = "0.10", optional = true, default-features = false, features = [
+    "alloc",
+] }
+
+# v2 sealed account exports (`keys-v2`): scrypt, as the SDK's @noble/hashes.
+# Key derivation only (no password-hash string format).
+scrypt = { version = "0.11", optional = true, default-features = false }
+# v2 stealth withdrawals (`keys-v2`): secp256k1 point arithmetic for ERC-5564
+# scheme 1, as the SDK's @noble/curves. Already in the tree (bip32, alloy).
+k256 = { version = "0.13", optional = true, default-features = false, features = [
+    "arithmetic",
+] }
+
+# Blocking HTTP for the `download` feature. rustls only (no gzip, no native-tls).
+ureq = { version = "3.5", optional = true, default-features = false, features = [
+    "rustls",
+] }
+
 [dev-dependencies]
 proptest = "1"
+# The sealed-export tests build envelopes by hand.
+scrypt = { version = "0.11", default-features = false }
+chacha20poly1305 = { version = "0.10", default-features = false, features = ["alloc"] }
 hex = { workspace = true }
