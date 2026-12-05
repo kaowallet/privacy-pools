@@ -388,12 +388,15 @@ Merges and spends of several notes need downloaded zkeys too.
 `gates::require_zkey` refuses a missing shape with `FlowError::ZkeyMissing`.
 Download the zkeys well ahead of use, all at once (see the privacy note above).
 
+Payment requests live in `v2::flow::payment`: `generate` makes one (persist
+the record before sharing `request.to_json()`), `PaymentRequest::parse` reads
+a shared one for paying (`check_payable`, `recipient_slots`, `delivery`), and
+`discover_payments` finds the notes that pay the wallet's own requests, with
+`apply_payments` and `retire_expired` keeping the SDK's bookkeeping.
+
 Not covered yet: batch withdrawals (`relayBatch`), relayed registration with a
-spend (`registerAndRelay`), stealth withdrawals (`relayAndAnnounce`), creating
-and receiving payment requests, and import / export of the SDK's account
-files. Paying a payment request works once the wallet has taken its slot
-hashes, public key and tag from the request (`RecipientSlots::Positional` +
-`Delivery::PaymentRequest`); there is no parser for the shared request yet.
+spend (`registerAndRelay`), stealth withdrawals (`relayAndAnnounce`), and
+import / export of the SDK's account files.
 
 ## Validation
 

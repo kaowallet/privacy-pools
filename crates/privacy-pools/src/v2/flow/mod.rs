@@ -38,6 +38,8 @@
 //! - [`transact`] — input selection, the SDK's `N x M` output plan, note
 //!   ciphertexts, routing, and receipt checks for withdraw / transfer.
 //! - [`deposit`] — deposits (native and ERC-20).
+//! - [`payment`] — payment requests: making one, paying one, and finding
+//!   the notes that pay it.
 //! - [`ragequit`] — public exit of a note to its owner.
 //! - [`relayer`] — relayer onboarding (relay allowlist, code-hash pin), wire
 //!   types, quote validation, relay bodies and the `Relayed` receipt check.
@@ -46,10 +48,7 @@
 //! - [`journal`] — pending operations and reconciliation after a rescan.
 //!
 //! Not covered yet: batch relays (`relayBatch`), `registerAndRelay`,
-//! `relayAndAnnounce`, creating and receiving payment requests (paying one
-//! is [`transact::Delivery::PaymentRequest`], with the request's fields taken
-//! out by the wallet: there is no request parser yet), and import / export of
-//! the SDK's account files.
+//! `relayAndAnnounce`, and import / export of the SDK's account files.
 
 mod types;
 
@@ -59,6 +58,7 @@ pub mod deposit;
 pub mod gates;
 pub mod journal;
 pub mod notes;
+pub mod payment;
 pub mod ragequit;
 pub mod relayer;
 pub mod transact;

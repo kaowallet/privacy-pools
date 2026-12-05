@@ -209,10 +209,10 @@ impl LeanImt {
             .ok_or_else(|| Error::Input("empty tree".into()))?;
         let mut siblings = Vec::new();
         let mut path = Vec::new();
-        for level in 0..self.depth() {
+        for nodes in self.nodes.iter().take(self.depth()) {
             let is_right = index & 1;
             let sibling_index = if is_right == 1 { index - 1 } else { index + 1 };
-            if let Some(&sibling) = self.nodes[level].get(sibling_index) {
+            if let Some(&sibling) = nodes.get(sibling_index) {
                 path.push(is_right as u64);
                 siblings.push(sibling);
             }

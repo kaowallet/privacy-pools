@@ -37,6 +37,7 @@ const VIEWING_DOMAIN: &[u8] = b"VIEWING";
 const NULLIFYING_INFO: &[u8] = b"NULLIFYING";
 const AUTH0_REVOCABLE_PREFIX: &[u8] = b"AUTH0:REVOCABLE";
 const VIEWING_KEY_INFO: &[u8] = b"VIEWING_KEY";
+const PAYMENT_REQUEST_KEY_INFO: &str = "payment-request-key/";
 
 /// secp256k1 group order `n`, big-endian.
 const SECP256K1_ORDER: [u8; 32] = [
@@ -144,6 +145,28 @@ impl Keys {
     /// so others can encrypt notes to this account.
     pub fn viewing_public_key(&self) -> [u8; 32] {
         self.viewing_public_key
+    }
+
+    /// The X25519 key pair `(private, public)` of the payment request
+    /// `payment_id`, made by `owner` — the SDK's
+    /// `derivePaymentRequestKeyPair`:
+    ///
+    /// ```text
+    /// clamp(HKDF-SHA256(ikm = viewing private key, salt = owner[20],
+    ///                   info = "payment-request-key/" ‖ "0x" ‖ hex64(payment_id)))
+    /// ```
+    ///
+    /// The private half is never stored: it is re-derived from the viewing
+    /// key whenever a request is scanned for.
+    pub fn payment_request_key(&self, owner: Address, payment_id: Field) -> ([u8; 32], [u8; 32]) {
+        let info = format!(
+            "{PAYMENT_REQUEST_KEY_INFO}0x{}",
+            hex::encode(payment_id.to_bytes_be())
+        );
+        let mut private = hkdf_32(Some(&owner.0), &self.viewing_private_key, info.as_bytes());
+        clamp(&mut private);
+        let public = MontgomeryPoint::mul_base_clamped(private).to_bytes();
+        (private, public)
     }
 
     /// `P(nullifyingKey)`, as registered in the keystore.

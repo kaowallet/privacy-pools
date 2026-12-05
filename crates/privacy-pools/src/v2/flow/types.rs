@@ -72,6 +72,9 @@ pub enum FlowError {
     /// The deployment's verifier for this circuit doesn't use the ceremony
     /// keys this crate proves with; a proof would revert.
     VerifierKeyMismatch(Circuit),
+    /// The payment request's deadline passed: its recipient may no longer be
+    /// scanning for it. Ask for a new request.
+    PaymentRequestExpired { expires_at_ms: u64, now_ms: u64 },
     /// An input the flow was given is invalid (the message says which).
     Invalid(String),
     /// A crate error (field, proving, chain, ...).
@@ -127,6 +130,14 @@ impl fmt::Display for FlowError {
                 "the deployment's {} verifier does not use the ceremony keys",
                 c.name()
             ),
+            FlowError::PaymentRequestExpired {
+                expires_at_ms,
+                now_ms,
+            } => write!(
+                f,
+                "payment request expired at {expires_at_ms} ms (now {now_ms} ms): ask the \
+                 recipient for a new one"
+            ),
             FlowError::Invalid(m) => write!(f, "invalid: {m}"),
             FlowError::Crate(e) => write!(f, "{e}"),
         }
@@ -175,6 +186,14 @@ impl fmt::Debug for FlowError {
             FlowError::VerifierKeyMismatch(c) => {
                 f.debug_tuple("VerifierKeyMismatch").field(c).finish()
             }
+            FlowError::PaymentRequestExpired {
+                expires_at_ms,
+                now_ms,
+            } => f
+                .debug_struct("PaymentRequestExpired")
+                .field("expires_at_ms", expires_at_ms)
+                .field("now_ms", now_ms)
+                .finish(),
             FlowError::Invalid(m) => f.debug_tuple("Invalid").field(m).finish(),
             FlowError::Crate(e) => f.debug_tuple("Crate").field(e).finish(),
         }
