@@ -426,7 +426,59 @@ only: scanning for incoming stealth payments and deriving their private keys
 need the recipient wallet's secp256k1 keys, which this crate never holds. The
 SDK's FluidKey scheme is not implemented.
 
-Not covered: swaps, reshield, yield and points.
+### Not implemented
+
+Compared with `@0xbow/privacy-pools-v2-sdk@1.0.2` (core and EVM packages).
+None of these is needed to deposit, hold, transfer, withdraw or exit.
+
+Product extensions of the SDK, all absent:
+
+- **Swaps.** Withdraw-and-swap (`PoolSessionWithdrawAndSwap`: withdraw one
+  token, receive another through a DEX aggregator) and swap-and-deposit
+  (`PoolSessionSwapDeposit`), with the swap quote types and the relayer's
+  `/swap` routes.
+- **Reshield.** Withdraw, swap and deposit back into the pool in one relayed
+  transaction (`PoolSessionReshield`), its cross-chain form, the
+  reshield-and-transfer forms (the new note belongs to someone else) and the
+  relayer's dust rescue. Needs swaps first.
+- **Yield.** Deposits into and withdrawals from the yield-share token
+  (`PoolSessionYieldDeposit` / `YieldWithdraw` / `YieldEarned`). The SDK's own
+  list of yield deployments is empty.
+- **Points.** The ASP's points API (`IPointsDataProvider`).
+
+Parts of flows that are otherwise implemented:
+
+- **Receiving at a stealth address.** `flow::stealth` is the sender side.
+  Scanning announcements, deriving the stealth private key, and the
+  stealth-owned deposit payload the dust rescue uses are not implemented:
+  they work on the recipient wallet's secp256k1 keys, which this crate never
+  holds.
+- **The FluidKey stealth scheme** (`0xfffe`); only ERC-5564 scheme 1 is here.
+- **A gas top-up in a batch withdrawal.** The request never asks for one (the
+  SDK hardcodes that too) and a quote carrying one is refused.
+- **Display quotes** (`commit: false`). Every quote request commits; see
+  `flow::relayer`.
+- **Deposit-for with an out-of-band secret.** `deposit` announces the note to
+  the recipient's registered viewing key and refuses an unregistered
+  recipient; the SDK's `allowOutOfBandFallback` is not offered.
+- **Standalone relayed registration.** The relayer has no such route (the
+  SDK's method throws); registration is relayed only together with a
+  withdrawal (`flow::registration`).
+- **Self-submitted `registerAndRelay` / `relayAndAnnounce`.** Only the
+  relayer bodies are built; `relayBatch` is the one relay entry point with a
+  transaction builder besides `relay`.
+- **Chains other than EVM.** The SDK is generic over the chain type; this
+  crate is EVM only.
+
+By design, not gaps: this crate makes no network requests for a flow (the
+wallet sends relayer and ASP requests, signs and broadcasts), keeps no
+storage of its own, and does not select a relayer.
+
+Validated only against SDK vectors, not yet on a chain: `flow::batch`,
+`flow::registration` and `flow::stealth` are not part of the anvil lifecycle
+(`validation/anvil-lifecycle-v2`), and `flow::payment` / `flow::export` have
+no on-chain part beyond what `transact` already covers there. The one live
+check among them is a Sepolia `relayBatch` receipt.
 
 ## Validation
 

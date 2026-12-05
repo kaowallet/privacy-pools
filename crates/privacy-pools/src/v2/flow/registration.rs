@@ -10,8 +10,8 @@
 //! 1. the account is unregistered (`account::keystore_status`, settled with
 //!    `account::confirm_keystore_status`), there is room
 //!    (`account::check_registration_capacity`) and the Keystore has
-//!    `setAuthPolicyWithSig` (`account::code_has_selector` with
-//!    `account::SET_AUTH_POLICY_WITH_SIG_SELECTOR`; Sepolia v9's has not);
+//!    `setAuthPolicyWithSig` (`Syncer::keystore_supports_relayed_registration`;
+//!    Sepolia v9's has not);
 //! 2. [`registration_policy`] → the wallet signs
 //!    [`set_auth_policy_typed_data`](crate::v2::set_auth_policy_typed_data)
 //!    (`eth_signTypedData_v4`);
