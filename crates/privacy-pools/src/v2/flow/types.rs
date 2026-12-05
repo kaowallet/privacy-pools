@@ -75,6 +75,12 @@ pub enum FlowError {
     /// The payment request's deadline passed: its recipient may no longer be
     /// scanning for it. Ask for a new request.
     PaymentRequestExpired { expires_at_ms: u64, now_ms: u64 },
+    /// An account export was made for another owner or chain (`field` says
+    /// which): it must not be imported into this account.
+    ExportMismatch { field: &'static str },
+    /// A sealed export did not open: the passphrase is wrong, or the file was
+    /// changed.
+    SealedOpenFailed,
     /// An input the flow was given is invalid (the message says which).
     Invalid(String),
     /// A crate error (field, proving, chain, ...).
@@ -138,6 +144,15 @@ impl fmt::Display for FlowError {
                 "payment request expired at {expires_at_ms} ms (now {now_ms} ms): ask the \
                  recipient for a new one"
             ),
+            FlowError::ExportMismatch { field } => write!(
+                f,
+                "the account export was made for another {field}: it does not belong to this \
+                 account"
+            ),
+            FlowError::SealedOpenFailed => write!(
+                f,
+                "the sealed export did not open: wrong passphrase, or the file was changed"
+            ),
             FlowError::Invalid(m) => write!(f, "invalid: {m}"),
             FlowError::Crate(e) => write!(f, "{e}"),
         }
@@ -194,6 +209,11 @@ impl fmt::Debug for FlowError {
                 .field("expires_at_ms", expires_at_ms)
                 .field("now_ms", now_ms)
                 .finish(),
+            FlowError::ExportMismatch { field } => f
+                .debug_struct("ExportMismatch")
+                .field("field", field)
+                .finish(),
+            FlowError::SealedOpenFailed => f.write_str("SealedOpenFailed"),
             FlowError::Invalid(m) => f.debug_tuple("Invalid").field(m).finish(),
             FlowError::Crate(e) => f.debug_tuple("Crate").field(e).finish(),
         }

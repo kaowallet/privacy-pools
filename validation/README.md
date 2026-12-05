@@ -64,6 +64,7 @@ recorder of live Sepolia reads. They write the fixtures the
 | `ragequit_sdk.ts` | `PoolSessionRagequit.prepareRageQuit` / `executeRageQuit`, with a real ceremony proof | `ragequit/sdk_vectors.json` |
 | `transact_planner_edges.ts`, `transact_sealed.ts` | the `TransactOrchestrator` planner edge cases; sealed `NoteData` and contexts end to end (withdraw, transfers, payment request, out of band) | `transact/planner_edges.json`, `transact/sealed.json` |
 | `payment_sdk.ts` | `PaymentRequestService` (generate, fulfilment and scan-retirement bookkeeping, stored form) and `NoteDiscoveryService.scanPaymentRequests` over genuine and hostile `Note` logs | `payment/sdk_vectors.json` |
+| `export_sdk.ts` | `PoolSessionExport`: an account export, the same export sealed with a recorded salt and nonce, and the verdicts on damaged envelopes, foreign exports and tampered received notes | `export/sdk_vectors.json` |
 | `relayer_wire.ts` | relayer details, quote guards, quote and relay request bodies | `relayer/sdk_relayer_wire.json` |
 | `notes_status_vectors.ts` | `syncNotesStatus` over a real `NoteManager`, the status transition matrix | `notes/status_vectors.json` |
 | `gates_rpc_probes.ts` | (no SDK) read-only Sepolia v9 recorder: the gates' `eth_call` / `eth_getCode` reads and live reverts, raw pool logs for the journal | `gates/`, `journal/` |

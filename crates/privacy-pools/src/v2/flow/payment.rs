@@ -730,13 +730,13 @@ pub fn retire_expired(records: &mut [PaymentRequestRecord], covered_through_ms: 
 
 // --- JSON helpers ----------------------------------------------------------------
 
-fn invalid(message: impl Into<String>) -> FlowError {
+pub(super) fn invalid(message: impl Into<String>) -> FlowError {
     FlowError::Invalid(message.into())
 }
 
-fn get<'a>(obj: &'a Map<String, Value>, key: &str) -> FlowResult<&'a Value> {
+pub(super) fn get<'a>(obj: &'a Map<String, Value>, key: &str) -> FlowResult<&'a Value> {
     obj.get(key)
-        .ok_or_else(|| invalid(format!("payment request is missing {key:?}")))
+        .ok_or_else(|| invalid(format!("missing {key:?}")))
 }
 
 /// The digits of a `0x`-hex integer string (the SDK's `HexSchema`: at least
@@ -750,7 +750,7 @@ fn hex_digits(v: &Value, what: &str) -> FlowResult<String> {
     Ok(format!("{digits:0>64}"))
 }
 
-fn hex_word(v: &Value, what: &str) -> FlowResult<[u8; 32]> {
+pub(super) fn hex_word(v: &Value, what: &str) -> FlowResult<[u8; 32]> {
     let mut out = [0u8; 32];
     hex::decode_to_slice(hex_digits(v, what)?, &mut out)
         .map_err(|_| invalid(format!("{what} is not hex")))?;
@@ -765,7 +765,7 @@ fn hex_exact32(v: &Value, what: &str) -> FlowResult<[u8; 32]> {
 }
 
 /// A field element: below the modulus (never reduced silently).
-fn hex_field(v: &Value, what: &str) -> FlowResult<Field> {
+pub(super) fn hex_field(v: &Value, what: &str) -> FlowResult<Field> {
     let word = hex_word(v, what)?;
     let field = Field::from_bytes_be(&word);
     if field.to_bytes_be() != word {
@@ -774,7 +774,7 @@ fn hex_field(v: &Value, what: &str) -> FlowResult<Field> {
     Ok(field)
 }
 
-fn hex_fields(v: &Value, what: &str) -> FlowResult<Vec<Field>> {
+pub(super) fn hex_fields(v: &Value, what: &str) -> FlowResult<Vec<Field>> {
     v.as_array()
         .ok_or_else(|| invalid(format!("{what} is not an array")))?
         .iter()
@@ -782,7 +782,7 @@ fn hex_fields(v: &Value, what: &str) -> FlowResult<Vec<Field>> {
         .collect()
 }
 
-fn hex_u128(v: &Value, what: &str) -> FlowResult<u128> {
+pub(super) fn hex_u128(v: &Value, what: &str) -> FlowResult<u128> {
     let word = hex_word(v, what)?;
     if word[..16].iter().any(|&b| b != 0) {
         return Err(invalid(format!("{what} is not below 2^128")));
@@ -792,22 +792,22 @@ fn hex_u128(v: &Value, what: &str) -> FlowResult<u128> {
     ))
 }
 
-fn hex_u64(v: &Value, what: &str) -> FlowResult<u64> {
+pub(super) fn hex_u64(v: &Value, what: &str) -> FlowResult<u64> {
     u64::try_from(hex_u128(v, what)?).map_err(|_| invalid(format!("{what} is not below 2^64")))
 }
 
-fn hex_address(v: &Value, what: &str) -> FlowResult<Address> {
+pub(super) fn hex_address(v: &Value, what: &str) -> FlowResult<Address> {
     v.as_str()
         .filter(|s| s.len() == 42 && s.starts_with("0x"))
         .and_then(|s| Address::from_hex(s).ok())
         .ok_or_else(|| invalid(format!("{what} is not a 20-byte 0x address")))
 }
 
-fn field_hex(f: Field) -> String {
+pub(super) fn field_hex(f: Field) -> String {
     format!("0x{}", hex::encode(f.to_bytes_be()))
 }
 
 /// The SDK's `bigintToHex`: 32 bytes, zero-padded.
-fn word_hex(x: u128) -> String {
+pub(super) fn word_hex(x: u128) -> String {
     format!("0x{x:064x}")
 }

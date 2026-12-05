@@ -43,18 +43,22 @@
 //! - [`ragequit`] — public exit of a note to its owner.
 //! - [`relayer`] — relayer onboarding (relay allowlist, code-hash pin), wire
 //!   types, quote validation, relay bodies and the `Relayed` receipt check.
+//! - [`export`] — the SDK's account export (notes, sync cursor, payment
+//!   requests), cleartext or passphrase-sealed, and importing a note received
+//!   out of band.
 //! - [`gates`] — capability and freshness checks before proving / sending,
 //!   and revert decoding.
 //! - [`journal`] — pending operations and reconciliation after a rescan.
 //!
 //! Not covered yet: batch relays (`relayBatch`), `registerAndRelay`,
-//! `relayAndAnnounce`, and import / export of the SDK's account files.
+//! `relayAndAnnounce`.
 
 mod types;
 
 pub mod account;
 pub mod asp;
 pub mod deposit;
+pub mod export;
 pub mod gates;
 pub mod journal;
 pub mod notes;

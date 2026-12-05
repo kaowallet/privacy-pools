@@ -394,9 +394,18 @@ a shared one for paying (`check_payable`, `recipient_slots`, `delivery`), and
 `discover_payments` finds the notes that pay the wallet's own requests, with
 `apply_payments` and `retire_expired` keeping the SDK's bookkeeping.
 
+`v2::flow::export` reads and writes the SDK's account export (notes, sync
+cursor, payment requests), cleartext or sealed under a passphrase (scrypt +
+XChaCha20-Poly1305, the SDK's `SealedEnvelope`), and takes in a note received
+out of band. An import is a list of claims: `export::admit` turns a note into
+a record only once its commitment is in the verified state tree, and its
+status is recomputed, not read from the file. Sealed envelopes are bound to
+the associated data the published SDK 1.0.2 actually uses
+(`ppv2-at-rest-envelope|vundefined`, a bundling slip: its source says `|v1`);
+both forms open.
+
 Not covered yet: batch withdrawals (`relayBatch`), relayed registration with a
-spend (`registerAndRelay`), stealth withdrawals (`relayAndAnnounce`), and
-import / export of the SDK's account files.
+spend (`registerAndRelay`), and stealth withdrawals (`relayAndAnnounce`).
 
 ## Validation
 

@@ -44,9 +44,10 @@ wallet = ["onchain", "account"]
 # Privacy Pools v2 keys (`v2::Keys`) from one EIP-712 wallet signature,
 # byte-compatible with @0xbow/privacy-pools-v2-sdk `deriveKeysFromSignature`
 # (HKDF-SHA256 tree + X25519 viewing key), and note encryption / discovery
-# (X25519 + XChaCha20-Poly1305 + RLP). Pulls hkdf, curve25519-dalek and
+# (X25519 + XChaCha20-Poly1305 + RLP), and sealed account exports (scrypt).
+# Pulls hkdf, curve25519-dalek, scrypt and
 # chacha20poly1305.
-keys-v2 = ["dep:hkdf", "dep:curve25519-dalek", "dep:chacha20poly1305"]
+keys-v2 = ["dep:hkdf", "dep:curve25519-dalek", "dep:chacha20poly1305", "dep:scrypt"]
 # The v2 wallet flows (`v2::flow`): registration, deposit, withdraw /
 # transfer, ragequit, note status, relayer and ASP types.
 wallet-v2 = ["onchain", "keys-v2"]
@@ -110,6 +111,10 @@ chacha20poly1305 = { version = "0.10", optional = true, default-features = false
     "alloc",
 ] }
 
+# v2 sealed account exports (`keys-v2`): scrypt, as the SDK's @noble/hashes.
+# Key derivation only (no password-hash string format).
+scrypt = { version = "0.11", optional = true, default-features = false }
+
 # Blocking HTTP for the `download` feature. rustls only (no gzip, no native-tls).
 ureq = { version = "3.5", optional = true, default-features = false, features = [
     "rustls",
@@ -117,4 +122,7 @@ ureq = { version = "3.5", optional = true, default-features = false, features = 
 
 [dev-dependencies]
 proptest = "1"
+# The sealed-export tests build envelopes by hand.
+scrypt = { version = "0.11", default-features = false }
+chacha20poly1305 = { version = "0.10", default-features = false, features = ["alloc"] }
 hex = { workspace = true }
